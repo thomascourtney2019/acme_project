@@ -12,8 +12,6 @@ models:
     columns:
       - name: customer_id
         data_type: varchar
-        constraints:
-          - type: not_null
         data_tests: [unique, not_null]
       - name: customer_name
         data_type: varchar
@@ -56,8 +54,6 @@ models:
     columns:
       - name: subscription_id
         data_type: varchar
-        constraints:
-          - type: not_null
         data_tests: [unique, not_null]
       - name: customer_id
         data_type: varchar
