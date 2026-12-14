@@ -24,7 +24,7 @@ Cells that edit a model change it, run dbt, and **always restore the file**, so 
 | 4 Contract | A breaking change is stopped before anyone downstream sees it |
 | 5 Slim CI | Only the changed model and its dependents rebuild |
 | 6 Freshness | Only rebuild what has new data |
-| 7 Metrics | One definition of revenue and CAC (rehearse first) |
+| 7 Metrics | One definition of revenue and CAC (`dbt sl` on the platform, or `mf` self-hosted) |
 | 8 Verify | Numbers in Snowflake match the baseline |
 
 **Before you start:** `~/.dbt/profiles.yml` points at `FIVETRAN` with role `DBT_DEV_ROLE`, Fivetran has synced, and you opened this notebook from the repo root or the `notebooks/` folder.
@@ -42,7 +42,8 @@ assert (REPO / "dbt_project.yml").exists(), "Open the notebook from the repo roo
 def sh(cmd, quiet=False):
     \"\"\"Run a shell command in the repo and stream its output. Returns the exit code.\"\"\"
     print(f"$ {cmd}")
-    p = subprocess.Popen(cmd, shell=True, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(cmd, shell=True, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         env={**os.environ, "NO_COLOR": "1"})
     for line in p.stdout:
         if not quiet:
             print(line, end="")
@@ -172,20 +173,48 @@ sh("dbt ls --select source_status:fresher+ --state ./prod_artifacts")
 md("`dbt build --select source_status:fresher+ --state ./prod_artifacts` builds only that branch. dbt State on the dbt platform does the same automatically and explains each decision in its **Explain** tab (billed feature with a 30-day trial, rehearse first).")
 
 md("""
-## 7. One metric definition (rehearse before the demo)
+## 7. One metric definition
 
-**Say:** Finance and Marketing, and any AI agent, query the same definitions. This needs the Semantic Layer (Starter, Enterprise or Enterprise+) and has not yet been run end to end on this Snowflake.
-If a command is not available in your setup, show `models/marts/semantic_layer/metrics.yml` instead and use section 8 for the numbers.
+**Say:** Finance and Marketing, and any AI agent, query the same definitions instead of each writing their own SQL.
+
+There are two ways to run it. Use whichever is set up before the demo.
+
+| | Option A: dbt platform | Option B: self-hosted MetricFlow |
+|---|---|---|
+| Command | `dbt sl` | `mf` |
+| Runs | Remotely on dbt platform | Locally, against your Snowflake |
+| Needs | A dbt platform project on a Starter, Enterprise or Enterprise+ plan, `~/.dbt/dbt_cloud.yml`, and a `dbt-cloud: project-id:` block in `dbt_project.yml` | `./setup.sh --with-metricflow` (a separate `.venv-mf`) |
+
+In the first rehearsal Option A failed with `Missing project in dbt_cloud.yaml`, because no dbt platform project was connected. Option B has no platform dependency.
+Expected numbers (synthetic seed): recognized revenue 498,100, net revenue 488,500, active ARR 646,800, CAC 3,660, payback 5.19 months, LTV:CAC 1.67.
 """)
 code("""
-sh("dbt sl validate")
+# Which option is available on this machine?
+cloud_yml = pathlib.Path.home() / ".dbt" / "dbt_cloud.yml"
+has_platform = cloud_yml.exists() and "dbt-cloud" in (REPO / "dbt_project.yml").read_text()
+MF = REPO / ".venv-mf" / "bin" / "mf"
+print("Option A (dbt sl, dbt platform):", "ready" if has_platform else "not configured")
+print("Option B (mf, self-hosted):     ", "ready" if MF.exists() else "not installed. Run ./setup.sh --with-metricflow")
+
+def metrics(args):
+    \"\"\"Run a MetricFlow command with Option A if configured, otherwise Option B.\"\"\"
+    if has_platform:
+        return sh("dbt sl " + args)
+    assert MF.exists(), "Neither option is set up. Run ./setup.sh --with-metricflow"
+    if args.startswith("validate"):
+        args = args.replace("validate", "validate-configs", 1)
+    return sh(f"{MF} {args}")
 """)
 code("""
-sh("dbt sl query --metrics total_recognized_revenue,net_revenue,active_arr,customer_acquisition_cost,cac_payback_months,ltv_to_cac_ratio")
+metrics("validate")
 """)
 code("""
-sh("dbt sl query --metrics customer_acquisition_cost,ltv_to_cac_ratio --group-by customer__acquisition_channel")
+metrics("query --metrics total_recognized_revenue,net_revenue,active_arr,customer_acquisition_cost,cac_payback_months,ltv_to_cac_ratio")
 """)
+code("""
+metrics("query --metrics customer_acquisition_cost,ltv_to_cac_ratio --group-by customer__acquisition_channel")
+""")
+md("Expected by channel (CAC, LTV:CAC): content 900 and 5.26, partner 1,200 and 4.19, paid_search 3,600 and 2.11, paid_social 5,400 and 1.29, events 7,200 and 0.87. Organic has no CAC.")
 
 md("""
 ## 8. Verify the numbers in Snowflake

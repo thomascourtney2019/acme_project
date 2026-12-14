@@ -11,3 +11,4 @@ dbt_internal_packages/
 .venv/
 .ipynb_checkpoints/
 prod_artifacts/
+.venv-mf/

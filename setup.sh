@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Set up a local Python environment for the Acme dbt demo notebooks.
-# Usage:  ./setup.sh        (run from anywhere; it works from the repo root)
+# Usage:  ./setup.sh                    notebook environment (.venv)
+#         ./setup.sh --with-metricflow  also a separate .venv-mf with the `mf` command (Semantic Layer without dbt platform)
 # It never reads or writes credentials. It only checks that they are in place.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
+WITH_MF=0
+[ "${1:-}" = "--with-metricflow" ] && WITH_MF=1
 VENV_DIR=".venv"
 KERNEL_NAME="acme-dbt-demo"
 
@@ -41,6 +44,14 @@ ok "installed from requirements.txt"
 echo "4. Jupyter kernel"
 python -m ipykernel install --user --name "$KERNEL_NAME" --display-name "Acme dbt demo" >/dev/null
 ok "kernel '$KERNEL_NAME' registered (pick it in Jupyter if asked)"
+
+if [ "$WITH_MF" = "1" ]; then
+  echo "4b. MetricFlow (.venv-mf, separate from dbt 2.0 so the two never share a PATH)"
+  [ -d .venv-mf ] || "$PY" -m venv .venv-mf
+  .venv-mf/bin/python -m pip install --quiet --upgrade pip
+  .venv-mf/bin/python -m pip install --quiet --prefer-binary -r requirements-metricflow.txt
+  .venv-mf/bin/mf --help >/dev/null 2>&1 && ok "mf installed at .venv-mf/bin/mf" || warn "mf did not install correctly"
+fi
 
 echo "5. dbt"
 if command -v dbt >/dev/null 2>&1; then
