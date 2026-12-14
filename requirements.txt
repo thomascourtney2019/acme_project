@@ -1,0 +1,11 @@
+# Python packages for the demo notebooks (notebooks/*.ipynb).
+# dbt itself is NOT installed here: use dbt 2.0.19 (Fusion), the same version Fivetran runs.
+
+# Notebook runtime
+jupyterlab>=4.0
+ipykernel>=6.25
+
+# Validation notebook and the optional Snowflake cell in the demo notebook
+pandas>=2.0
+snowflake-connector-python[pandas]>=3.12
+cryptography>=42.0

@@ -6,3 +6,8 @@ profiles.yml
 .env
 *.p8
 *.pem
+dbt_internal_packages/
+
+.venv/
+.ipynb_checkpoints/
+prod_artifacts/
