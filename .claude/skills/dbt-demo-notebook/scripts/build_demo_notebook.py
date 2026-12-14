@@ -185,7 +185,7 @@ There are two ways to run it. Use whichever is set up before the demo.
 | Runs | Remotely on dbt platform | Locally, against your Snowflake |
 | Needs | A dbt platform project on a Starter, Enterprise or Enterprise+ plan, `~/.dbt/dbt_cloud.yml`, and a `dbt-cloud: project-id:` block in `dbt_project.yml` | `./setup.sh --with-metricflow` (a separate `.venv-mf`) |
 
-In the first rehearsal Option A failed with `Missing project in dbt_cloud.yaml`, because no dbt platform project was connected. Option B has no platform dependency.
+In the first rehearsal Option A failed with `Missing project in dbt_cloud.yaml`, because no dbt platform project was connected. Option B has no platform dependency, and **the next cell installs it automatically** the first time (about 2 to 5 minutes).
 Expected numbers (synthetic seed): recognized revenue 498,100, net revenue 488,500, active ARR 646,800, CAC 3,660, payback 5.19 months, LTV:CAC 1.67.
 """)
 code("""
@@ -196,11 +196,32 @@ MF = REPO / ".venv-mf" / "bin" / "mf"
 print("Option A (dbt sl, dbt platform):", "ready" if has_platform else "not configured")
 print("Option B (mf, self-hosted):     ", "ready" if MF.exists() else "not installed. Run ./setup.sh --with-metricflow")
 
+def install_mf():
+    \"\"\"One-time install of MetricFlow into its own .venv-mf, using the Python running this notebook.\"\"\"
+    venv = REPO / ".venv-mf"
+    if not MF.exists():
+        assert sh(f'"{sys.executable}" -m venv "{venv}"') == 0
+        assert sh(f'"{venv}/bin/python" -m pip install --quiet --upgrade pip') == 0
+        assert sh(f'"{venv}/bin/python" -m pip install --quiet --prefer-binary -r requirements-metricflow.txt') == 0
+    assert MF.exists(), "MetricFlow did not install. Check the output above."
+
+if not has_platform and not MF.exists():
+    print("Installing MetricFlow into .venv-mf. One time only, takes a few minutes...")
+    install_mf()
+print("Ready:", "dbt platform (dbt sl)" if has_platform else f"self-hosted ({MF})")
+
+def prepare_mf():
+    \"\"\"mf reads target/semantic_manifest.json. Build it with dbt Core into target_mf, so dbt 2.0's own manifest is untouched.\"\"\"
+    core_dbt = REPO / ".venv-mf" / "bin" / "dbt"
+    assert sh(f'"{core_dbt}" parse --target-path target_mf', quiet=True) == 0, "dbt Core parse failed. Run it without quiet to see why."
+    assert sh("mkdir -p target && cp target_mf/semantic_manifest.json target/semantic_manifest.json") == 0
+
 def metrics(args):
     \"\"\"Run a MetricFlow command with Option A if configured, otherwise Option B.\"\"\"
     if has_platform:
         return sh("dbt sl " + args)
     assert MF.exists(), "Neither option is set up. Run ./setup.sh --with-metricflow"
+    prepare_mf()
     if args.startswith("validate"):
         args = args.replace("validate", "validate-configs", 1)
     return sh(f"{MF} {args}")

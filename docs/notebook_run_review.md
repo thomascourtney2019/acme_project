@@ -36,3 +36,12 @@ Cosmetic. dbt 2.0 prefers the new semantic-layer YAML, and this project uses the
 ## Other changes made after this review
 - Notebook commands now run with `NO_COLOR=1`, so saved outputs no longer contain terminal color codes.
 - `setup.sh` installs with `--prefer-binary` (fixes the `cryptography` build failure on Intel Macs).
+
+## Round 2 (same day): `AssertionError: Neither option is set up`
+**Symptom.** Section 7 stopped at `metrics("validate")` because `.venv-mf` did not exist. The notebook was working as written: it expected you to run `./setup.sh --with-metricflow` first.
+**Fixes.**
+1. The notebook now installs `.venv-mf` itself the first time (one cell, 2 to 5 minutes), using the Python running the notebook.
+2. Found while testing, before it could fail on your machine: `mf` also needs `target/semantic_manifest.json`, and dbt 2.0 does not write it. The notebook now runs `dbt parse` with dbt Core from `.venv-mf` into `target_mf/` and copies only that one file into `target/`, so dbt 2.0's own `manifest.json` is untouched.
+3. Intel Macs have no prebuilt `cryptography` wheel newer than 48, and `pyOpenSSL` 26 asks for 49 or newer, which would send pip back to compiling with Rust (the first setup failure). Both requirements files now cap `cryptography` below 49.
+**Tested (not on Snowflake).** On a DuckDB copy of this project the notebook's own section 7 cells ran end to end: install into a fresh venv, `dbt parse`, `mf validate-configs` (0 errors), and both `mf query` cells, with the baseline numbers (498,100 revenue, 646,800 ARR, 3,660 CAC, 1.67 LTV:CAC). Binary wheels for your platform (macOS x86_64, Python 3.12) were checked with `pip download`.
+**Still untested.** The same cells against your Snowflake, from your Mac.

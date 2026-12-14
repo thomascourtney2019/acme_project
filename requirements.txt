@@ -8,4 +8,5 @@ ipykernel>=6.25
 # Validation notebook and the optional Snowflake cell in the demo notebook
 pandas>=2.0
 snowflake-connector-python[pandas]>=3.12
-cryptography>=42.0
+# Capped at 48: Intel Macs have no prebuilt wheel for newer releases, and pip would try to compile them with Rust.
+cryptography>=42.0,<49

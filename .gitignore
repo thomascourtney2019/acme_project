@@ -12,3 +12,4 @@ dbt_internal_packages/
 .ipynb_checkpoints/
 prod_artifacts/
 .venv-mf/
+target_mf/
