@@ -9,9 +9,10 @@ test-paths: ["tests"]
 clean-targets: ["target", "dbt_packages"]
 
 vars:
-  # Raw tables landed by Fivetran. Matches the schema in your starter_project profile.
+  # Raw tables landed by Fivetran: <connector prefix>_<Neon schema>. Your connector prefix is
+  # 'postgres' and the demo tables live in the Neon schema 'staging'. Verify in Snowflake.
   raw_database: FIVETRAN
-  raw_schema: FIVETRAN_RESELECT_THENCEFORTH_STAGING
+  raw_schema: POSTGRES_STAGING
 
 models:
   shared_architecture:

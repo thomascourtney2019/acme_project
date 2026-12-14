@@ -24,22 +24,30 @@ Neon  --Fivetran-->  raw tables  -->  staging  -->  shared (core_data, public, c
 ## 1. One-time setup
 
 ### 1.1 Neon
-1. Settings > Logical Replication > Enable. This cannot be undone and restarts computes.
-2. Run the seed below (same as `seed/neon_seed.sql`). Every table has a primary key, and all five live in one schema called `staging`.
-3. Create the publication and slot:
+1. Logical replication must be on (Settings > Logical Replication > Enable). If your Fivetran connector already syncs from this Neon project, it is on already, and this step cannot be undone.
+2. Run the seed below (same as `seed/neon_seed.sql`). It only drops and recreates a schema called `staging`. Every table has a primary key, and all five live in that schema.
+3. Add the new tables to the publication your connector already uses. Find its name, then add the tables:
+```sql
+SELECT pubname, puballtables FROM pg_publication;
+-- If puballtables is true, skip the next statement.
+ALTER PUBLICATION <your_publication_name> ADD TABLE
+  staging.customers, staging.campaigns,
+  staging.subscriptions, staging.invoices, staging.payments;
+```
+Only for a brand-new setup with no existing connector, create a publication and slot instead:
 ```sql
 CREATE PUBLICATION fivetran_pub FOR TABLE
   staging.customers, staging.campaigns,
   staging.subscriptions, staging.invoices, staging.payments;
 SELECT pg_create_logical_replication_slot('fivetran_slot', 'pgoutput');
 ```
-Re-running the seed drops the tables, so drop and recreate the publication afterwards.
+Re-running the seed drops the tables, which removes them from the publication, so add them back afterwards.
 
 ```sql
 -- Run in the Neon SQL editor. All data is synthetic.
--- All five tables live in ONE Neon schema called staging. With Fivetran destination
--- schema prefix 'fivetran_reselect_thenceforth' they land in
--- FIVETRAN.FIVETRAN_RESELECT_THENCEFORTH_STAGING, the schema in your starter_project profile.
+-- All five tables live in ONE Neon schema called staging. This script only touches
+-- that schema. With the existing Fivetran connector (prefix 'postgres') they land in
+-- FIVETRAN.POSTGRES_STAGING, which is the raw_schema in dbt_project.yml.
 -- Fivetran adds _fivetran_deleted and _fivetran_synced; do NOT create them here.
 -- Every table has a primary key so updates and deletes replicate correctly.
 drop schema if exists staging cascade;
@@ -175,13 +183,18 @@ where invoice_status = 'paid' and invoice_id % 37 = 0;
 ```
 
 ### 1.2 Fivetran
-- PostgreSQL connector, Neon's **direct** host (not the `-pooler` one).
-- Incremental sync: logical replication, slot `fivetran_slot`, publication `fivetran_pub`.
-- Destination: Snowflake, database `FIVETRAN`.
-- **Destination schema prefix `fivetran_reselect_thenceforth`**, Fivetran naming. The prefix is joined to the Neon schema name `staging`, which gives `FIVETRAN_RESELECT_THENCEFORTH_STAGING`. That is the schema in your profile, but I inferred this naming rule, so confirm the real schema in Snowflake. If it differs, change `raw_schema` in `dbt_project.yml`.
-- Sync mode: soft delete.
-- Schema tab: **hash `staging.customers.email` before the first sync.**
-- Add Fivetran's IPs to Neon's IP Allow list if you use one.
+Use your existing PostgreSQL connector (prefix `postgres`). It already points at Neon's direct host.
+1. Open the connector > **Schema** tab. Find the `staging` schema, select it and its five tables (`customers`, `campaigns`, `subscriptions`, `invoices`, `payments`). If it is missing, use **Reload schema** first.
+2. On `staging.customers`, **hash the `email` column** before the first sync.
+3. Confirm the sync mode is soft delete, then run a sync.
+4. In Snowflake, confirm the landing schema and tables:
+```sql
+SELECT table_schema, table_name
+FROM FIVETRAN.INFORMATION_SCHEMA.TABLES
+WHERE table_schema = 'POSTGRES_STAGING' ORDER BY 2;
+```
+You should see five tables. If the schema has a different name, change `raw_schema` in `dbt_project.yml`.
+5. Add Fivetran's IPs to Neon's IP Allow list if you use one.
 
 ### 1.3 Snowflake and dbt
 - Your `dbt_projects_profiles.yml` is in the repo root. For local dbt Core, copy `profiles.yml.example` to `~/.dbt/profiles.yml` and add key-pair credentials. Never commit a `.p8` key.

@@ -1,7 +1,7 @@
 -- Run in the Neon SQL editor. All data is synthetic.
--- All five tables live in ONE Neon schema called staging. With Fivetran destination
--- schema prefix 'fivetran_reselect_thenceforth' they land in
--- FIVETRAN.FIVETRAN_RESELECT_THENCEFORTH_STAGING, the schema in your starter_project profile.
+-- All five tables live in ONE Neon schema called staging. This script only touches
+-- that schema. With the existing Fivetran connector (prefix 'postgres') they land in
+-- FIVETRAN.POSTGRES_STAGING, which is the raw_schema in dbt_project.yml.
 -- Fivetran adds _fivetran_deleted and _fivetran_synced; do NOT create them here.
 -- Every table has a primary key so updates and deletes replicate correctly.
 drop schema if exists staging cascade;
