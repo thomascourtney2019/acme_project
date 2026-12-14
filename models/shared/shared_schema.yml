@@ -7,6 +7,8 @@ models:
     config:
       group: core_data
       access: public
+      latest_version_pointer:
+        enabled: false  # versions are aliased to the clean table name; the auto 'latest' view would collide
       contract:
         enforced: true
     columns:
@@ -49,6 +51,8 @@ models:
     config:
       group: core_data
       access: public
+      latest_version_pointer:
+        enabled: false  # versions are aliased to the clean table name; the auto 'latest' view would collide
       contract:
         enforced: true
     columns:
