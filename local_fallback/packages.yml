@@ -1,0 +1,8 @@
+# Fallback for dbt Core or non-Enterprise plans. In finance_ops, DELETE
+# dependencies.yml and copy this file to finance_ops/packages.yml.
+# The two-argument ref() keeps working, but upstream code is installed as a
+# package: this is NOT dbt Mesh, so do not present it as Mesh.
+packages:
+  - local: ../marketing_foundation
+  - package: dbt-labs/dbt_utils
+    version: [">=1.3.0", "<2.0.0"]

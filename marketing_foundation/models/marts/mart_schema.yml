@@ -1,0 +1,50 @@
+version: 2
+
+groups:
+  - name: marketing
+    owner:
+      name: Marketing Analytics
+      email: marketing-analytics@acme.example
+
+models:
+  - name: dim_marketing_customers
+    description: Governed customer and campaign attribution, one row per customer.
+    latest_version: 1
+    config:
+      access: public
+      group: marketing
+      contract:
+        enforced: true
+    columns:
+      - name: customer_id
+        data_type: number(38,0)
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: customer_name
+        data_type: varchar
+      - name: email_hash
+        data_type: varchar
+      - name: company_name
+        data_type: varchar
+      - name: country_code
+        data_type: varchar
+      - name: campaign_id
+        data_type: number(38,0)
+      - name: campaign_name
+        data_type: varchar
+      - name: acquisition_channel
+        data_type: varchar
+        data_tests: [not_null]
+      - name: acquisition_cost
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: signed_up_at
+        data_type: timestamp_ntz
+        data_tests: [not_null]
+      - name: is_active
+        data_type: boolean
+        data_tests: [not_null]
+    versions:
+      - v: 1
+        defined_in: dim_marketing_customers

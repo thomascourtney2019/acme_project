@@ -1,0 +1,40 @@
+version: 2
+
+sources:
+  - name: neon_marketing
+    description: Neon Postgres marketing schema, replicated by Fivetran.
+    database: "{{ var('raw_database') }}"
+    schema: "{{ var('marketing_raw_schema') }}"
+    config:
+      loaded_at_field: _fivetran_synced
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 72, period: hour}
+    tables:
+      - name: customers
+        columns:
+          - name: customer_id
+            data_tests: [unique, not_null]
+          - name: customer_name
+          - name: email
+            description: PII. Hash this column in the Fivetran connection's Schema tab.
+          - name: company_name
+          - name: country_code
+          - name: campaign_id
+          - name: signed_up_at
+          - name: is_active
+          - name: updated_at
+          - name: _fivetran_deleted
+          - name: _fivetran_synced
+      - name: campaigns
+        columns:
+          - name: campaign_id
+            data_tests: [unique, not_null]
+          - name: campaign_name
+          - name: acquisition_channel
+          - name: campaign_spend
+          - name: start_date
+          - name: end_date
+          - name: updated_at
+          - name: _fivetran_deleted
+          - name: _fivetran_synced

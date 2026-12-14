@@ -1,0 +1,49 @@
+version: 2
+
+sources:
+  - name: neon_finance
+    description: Neon Postgres finance schema, replicated by Fivetran.
+    database: "{{ var('raw_database') }}"
+    schema: "{{ var('finance_raw_schema') }}"
+    config:
+      loaded_at_field: _fivetran_synced
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 72, period: hour}
+    tables:
+      - name: subscriptions
+        columns:
+          - name: subscription_id
+            data_tests: [unique, not_null]
+          - name: customer_id
+          - name: plan_tier
+          - name: subscription_status
+          - name: mrr_amount
+          - name: started_at
+          - name: canceled_at
+          - name: updated_at
+          - name: _fivetran_deleted
+          - name: _fivetran_synced
+      - name: invoices
+        columns:
+          - name: invoice_id
+            data_tests: [unique, not_null]
+          - name: customer_id
+          - name: subscription_id
+          - name: invoice_date
+          - name: invoice_amount
+          - name: invoice_status
+          - name: updated_at
+          - name: _fivetran_deleted
+          - name: _fivetran_synced
+      - name: payments
+        columns:
+          - name: payment_id
+            data_tests: [unique, not_null]
+          - name: invoice_id
+          - name: payment_amount
+          - name: payment_status
+          - name: paid_at
+          - name: updated_at
+          - name: _fivetran_deleted
+          - name: _fivetran_synced

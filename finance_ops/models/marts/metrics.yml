@@ -1,0 +1,94 @@
+# Gross margin of 0.80 is a demo assumption. Confirm it with Finance.
+metrics:
+  - name: recognized_revenue
+    label: Recognized Revenue
+    description: Paid and open invoices; void excluded.
+    type: simple
+    type_params:
+      measure: total_recognized_revenue
+  - name: refunds
+    label: Refunds
+    description: Refunded payments, dated by the original invoice.
+    type: simple
+    type_params:
+      measure: total_refunds
+  - name: active_subscription_count
+    label: Active Subscriptions
+    description: Current snapshot.
+    type: simple
+    type_params:
+      measure: active_subscriptions
+  - name: mrr
+    label: MRR
+    description: Current monthly recurring revenue.
+    type: simple
+    type_params:
+      measure: total_active_mrr
+  - name: acquisition_spend
+    label: Acquisition Spend
+    description: Campaign spend allocated to customers.
+    type: simple
+    type_params:
+      measure: customer_acquisition_cost
+  - name: acquired_customers
+    label: Paid-Acquired Customers
+    description: Customers with allocated campaign spend.
+    type: simple
+    type_params:
+      measure: paid_acquired_customers
+  - name: paid_mrr
+    label: Paid-Acquired MRR
+    description: Current MRR from paid-acquired customers.
+    type: simple
+    type_params:
+      measure: paid_active_mrr
+  - name: paid_net_revenue
+    label: Paid-Acquired Net Revenue
+    description: Lifetime net revenue from paid-acquired customers.
+    type: simple
+    type_params:
+      measure: paid_lifetime_net_revenue
+  - name: net_revenue
+    label: Net Revenue
+    description: Recognized revenue less refunds.
+    type: derived
+    type_params:
+      expr: "recognized_revenue - refunds"
+      metrics:
+        - name: recognized_revenue
+        - name: refunds
+  - name: arr
+    label: ARR
+    description: Current MRR times 12.
+    type: derived
+    type_params:
+      expr: "mrr * 12"
+      metrics:
+        - name: mrr
+  - name: cac
+    label: CAC
+    description: Acquisition spend per paid-acquired customer.
+    type: derived
+    type_params:
+      expr: "acquisition_spend / nullif(acquired_customers, 0)"
+      metrics:
+        - name: acquisition_spend
+        - name: acquired_customers
+  - name: cac_payback_months
+    label: CAC Payback (months)
+    description: Spend divided by monthly gross margin from paid-acquired customers.
+    type: derived
+    type_params:
+      expr: "acquisition_spend / nullif(paid_mrr * 0.80, 0)"
+      metrics:
+        - name: acquisition_spend
+        - name: paid_mrr
+  - name: ltv_to_cac_ratio
+    label: Realized LTV to CAC
+    description: Gross margin earned to date per unit of acquisition spend. Not a forecast.
+    type: derived
+    type_params:
+      expr: "(paid_net_revenue * 0.80) / nullif(acquisition_spend, 0)"
+      metrics:
+        - name: paid_net_revenue
+        - name: acquisition_spend

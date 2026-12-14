@@ -1,0 +1,22 @@
+name: finance_ops
+version: "1.0.0"
+config-version: 2
+profile: starter_project
+require-dbt-version: [">=1.10.5", "<3.0.0"]
+
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  raw_database: FIVETRAN
+  finance_raw_schema: NEON_FINANCE
+
+models:
+  finance_ops:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

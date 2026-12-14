@@ -1,0 +1,8 @@
+target/
+dbt_packages/
+logs/
+prod_artifacts/
+profiles.yml
+.env
+*.p8
+*.pem

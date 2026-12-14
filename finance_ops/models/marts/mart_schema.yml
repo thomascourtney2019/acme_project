@@ -1,0 +1,98 @@
+version: 2
+
+groups:
+  - name: finance
+    owner:
+      name: Finance Analytics
+      email: finance-analytics@acme.example
+
+models:
+  - name: fct_finance_revenue
+    description: Attributed revenue, one row per invoice.
+    config:
+      group: finance
+      access: protected
+      contract:
+        enforced: true
+    columns:
+      - name: invoice_id
+        data_type: number(38,0)
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_type: number(38,0)
+        data_tests: [not_null]
+      - name: subscription_id
+        data_type: number(38,0)
+      - name: invoice_date
+        data_type: date
+        data_tests: [not_null]
+      - name: invoice_status
+        data_type: varchar
+      - name: plan_tier
+        data_type: varchar
+      - name: campaign_id
+        data_type: number(38,0)
+      - name: campaign_name
+        data_type: varchar
+      - name: acquisition_channel
+        data_type: varchar
+        data_tests: [not_null]
+      - name: invoice_amount
+        data_type: number(18,2)
+      - name: recognized_revenue
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: collected_amount
+        data_type: number(18,2)
+      - name: refund_amount
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: row_hash
+        data_type: varchar
+        data_tests: [not_null]
+
+  - name: fct_customer_unit_economics
+    description: CAC, MRR and lifetime revenue, one row per customer.
+    config:
+      group: finance
+      access: protected
+      contract:
+        enforced: true
+    columns:
+      - name: customer_id
+        data_type: number(38,0)
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: acquisition_channel
+        data_type: varchar
+        data_tests: [not_null]
+      - name: plan_tier
+        data_type: varchar
+        data_tests: [not_null]
+      - name: signup_date
+        data_type: date
+        data_tests: [not_null]
+      - name: acquisition_cost
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: active_subscription_count
+        data_type: number(38,0)
+        data_tests: [not_null]
+      - name: active_mrr
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: lifetime_net_revenue
+        data_type: number(18,2)
+        data_tests: [not_null]
+
+  - name: metricflow_time_spine
+    description: Daily time spine for MetricFlow.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+        data_tests: [unique, not_null]
