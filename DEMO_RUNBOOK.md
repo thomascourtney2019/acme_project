@@ -350,10 +350,11 @@ Definitions to state if asked: CAC is for paid-acquired customers only. LTV is r
 - **"Is dbt State or the Semantic Layer included in the plan?"** Not necessarily. dbt State is billed after a 30-day trial. The Semantic Layer APIs need a Starter, Enterprise or Enterprise+ plan. Say what you have verified and what is a rehearsal item.
 - **"Why did the build fail with no message on Fivetran?"** Fusion errors are hidden in that run log. The cause was a latest-version-pointer collision with the alias, found by running the same dbt version locally. It is fixed in config.
 
-## 5. The three things I need from the company (out of role)
-1. **A named owner per shared model, and an agreed contract process.** Finance and Marketing each name an owner for `core_data` (`dim_customers`, `fct_subscriptions`) and for the metric definitions. Any breaking change goes through a new version with a `deprecation_date`, and nobody edits a contract-enforced column in place. Without owners, the contract failure becomes an argument instead of a safeguard.
-2. **Least-privilege access and a service identity.** A dedicated Snowflake role and key-pair service user for dbt (not a person's SSO login, not `ACCOUNTADMIN`), and the same for the Fivetran destination. Include a decision on PII: who may see raw email, and who sees only the hashed value.
-3. **A decision on platform scope, and one real pilot.** Confirm which dbt and Fivetran plan (Transformations or the dbt platform, with dbt State and the Semantic Layer) the company will buy, and pick one live Finance report for a two-week pilot, with a baseline for run time and cost, so the compute and metric claims are measured on your data and not on mine.
+## 5. The three things I need to succeed at dbt Labs + Fivetran (out of role)
+The brief asks for these from the hiring company, after the role play ends. Edit the wording to your own priorities.
+1. **One joint demo environment.** Always-on dbt platform and Fivetran trials with dbt State, the Semantic Layer and Mesh enabled, on a warehouse I control. Building this demo cost time on trial limits and unverified features.
+2. **One technical story.** A clear map of what runs where across Fivetran Transformations, the dbt platform and Fusion, with product experts I can reach. Example: Fivetran hides Fusion error text, so a failure took local reproduction to diagnose.
+3. **Proof and a pilot playbook.** Reference architectures, joint customer stories and success-criteria templates, so I can run pilots with my Sales Director.
 
 ## 6. Fallback
 Record a full run beforehand. Keep screenshots of the contract error, the Explain tab, and the metric output.
