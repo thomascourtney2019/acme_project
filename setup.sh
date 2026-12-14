@@ -33,7 +33,9 @@ source "$VENV_DIR/bin/activate"
 
 echo "3. Python packages"
 python -m pip install --quiet --upgrade pip
-python -m pip install --quiet -r requirements.txt
+# --prefer-binary: use a prebuilt wheel even if a newer release only ships source.
+# Without it, Intel Macs try to compile the newest cryptography from source and need Rust.
+python -m pip install --quiet --prefer-binary -r requirements.txt
 ok "installed from requirements.txt"
 
 echo "4. Jupyter kernel"
