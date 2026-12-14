@@ -10,3 +10,12 @@ Acme Co. demo: Fivetran lands Neon Postgres into Snowflake, and one governed dbt
 - `DEMO_RUNBOOK.md`: setup and the live demo script
 
 Start with `DEMO_RUNBOOK.md`.
+
+## Claude skills and demo notebook
+
+| Path | Purpose |
+|---|---|
+| `.claude/skills/legacy-sql-to-dbt/` | Paste production SQL or Python; decides whether to reuse, extend or build a dbt model |
+| `.claude/skills/legacy-validation-notebook/` | Generates a notebook that compares a legacy query with its dbt model |
+| `.claude/skills/dbt-demo-notebook/` | Rebuilds the demo walkthrough notebook |
+| `notebooks/dbt_demo_walkthrough.ipynb` | The dbt commands to run during the live demo |
