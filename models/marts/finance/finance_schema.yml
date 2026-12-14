@@ -1,13 +1,7 @@
 version: 2
 
-groups:
-  - name: finance
-    owner:
-      name: Finance Analytics
-      email: finance-analytics@acme.example
-
 models:
-  - name: fct_finance_revenue
+  - name: mart_finance_revenue
     description: Attributed revenue, one row per invoice.
     config:
       group: finance
@@ -16,15 +10,15 @@ models:
         enforced: true
     columns:
       - name: invoice_id
-        data_type: number(38,0)
+        data_type: varchar
         constraints:
           - type: not_null
         data_tests: [unique, not_null]
       - name: customer_id
-        data_type: number(38,0)
+        data_type: varchar
         data_tests: [not_null]
       - name: subscription_id
-        data_type: number(38,0)
+        data_type: varchar
       - name: invoice_date
         data_type: date
         data_tests: [not_null]
@@ -33,7 +27,7 @@ models:
       - name: plan_tier
         data_type: varchar
       - name: campaign_id
-        data_type: number(38,0)
+        data_type: varchar
       - name: campaign_name
         data_type: varchar
       - name: acquisition_channel
@@ -53,8 +47,8 @@ models:
         data_type: varchar
         data_tests: [not_null]
 
-  - name: fct_customer_unit_economics
-    description: CAC, MRR and lifetime revenue, one row per customer.
+  - name: mart_arr_retention
+    description: Customer-grain ARR, lifetime revenue, acquisition cost and retention status.
     config:
       group: finance
       access: protected
@@ -62,7 +56,7 @@ models:
         enforced: true
     columns:
       - name: customer_id
-        data_type: number(38,0)
+        data_type: varchar
         constraints:
           - type: not_null
         data_tests: [unique, not_null]
@@ -84,15 +78,12 @@ models:
       - name: active_mrr
         data_type: number(18,2)
         data_tests: [not_null]
+      - name: active_arr
+        data_type: number(18,2)
+        data_tests: [not_null]
       - name: lifetime_net_revenue
         data_type: number(18,2)
         data_tests: [not_null]
-
-  - name: metricflow_time_spine
-    description: Daily time spine for MetricFlow.
-    time_spine:
-      standard_granularity_column: date_day
-    columns:
-      - name: date_day
-        granularity: day
-        data_tests: [unique, not_null]
+      - name: retention_status
+        data_type: varchar
+        data_tests: [not_null]

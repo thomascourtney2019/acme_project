@@ -1,6 +1,6 @@
-# Copy to ~/.dbt/profiles.yml (local CLI with dbt Core only).
-# dbt platform (Studio IDE / Cloud CLI) ignores this file: set the same values
-# under Account settings > Connections and Credentials, using key-pair auth.
+# For LOCAL dbt Core runs only: copy to ~/.dbt/profiles.yml.
+# Same settings as dbt_projects_profiles.yml, plus key-pair authentication.
+# dbt platform ignores this file; set the same values in its connection settings.
 starter_project:
   target: dev
   outputs:
@@ -14,15 +14,4 @@ starter_project:
       warehouse: COMPUTE_WH
       database: FIVETRAN
       schema: FIVETRAN_RESELECT_THENCEFORTH_STAGING
-      threads: 8
-    prod:
-      type: snowflake
-      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('SNOWFLAKE_USER') }}"
-      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
-      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
-      role: ACCOUNTADMIN
-      warehouse: COMPUTE_WH
-      database: FIVETRAN
-      schema: FIVETRAN_RESELECT_THENCEFORTH_PROD
       threads: 8

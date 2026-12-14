@@ -7,7 +7,7 @@ with customers as (
         company_name,
         country_code,
         campaign_id,
-        signed_up_at,
+        created_at,
         is_active
     from {{ ref('stg_neon__customers') }}
 
@@ -36,12 +36,12 @@ campaign_customer_counts as (
 )
 
 select
-    customers.customer_id::number(38,0) as customer_id,
+    customers.customer_id::varchar as customer_id,
     customers.customer_name::varchar as customer_name,
     customers.email_hash::varchar as email_hash,
     customers.company_name::varchar as company_name,
     customers.country_code::varchar as country_code,
-    customers.campaign_id::number(38,0) as campaign_id,
+    customers.campaign_id::varchar as campaign_id,
     campaigns.campaign_name::varchar as campaign_name,
     coalesce(campaigns.acquisition_channel, 'organic')::varchar as acquisition_channel,
     -- Campaign spend split evenly across the customers it acquired.
@@ -49,7 +49,7 @@ select
         campaigns.campaign_spend / nullif(campaign_customer_counts.acquired_customer_count, 0),
         0
     )::number(18,2) as acquisition_cost,
-    customers.signed_up_at::timestamp_ntz as signed_up_at,
+    customers.created_at::timestamp_ntz as created_at,
     customers.is_active::boolean as is_active
 from customers
 left join campaigns

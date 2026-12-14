@@ -1,0 +1,17 @@
+version: 2
+
+groups:
+  - name: core_data
+    owner:
+      name: Core Data Team
+      email: core-data@acme.example
+
+  - name: marketing
+    owner:
+      name: Marketing Analytics
+      email: marketing-analytics@acme.example
+
+  - name: finance
+    owner:
+      name: Finance Analytics
+      email: finance-analytics@acme.example

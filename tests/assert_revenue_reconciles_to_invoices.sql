@@ -1,4 +1,4 @@
--- Fails if the fact table drops or duplicates revenue (fan-out guard).
+-- Fails if the revenue mart drops or duplicates revenue (fan-out guard).
 with source_total as (
 
     select coalesce(sum(invoice_amount), 0) as amount
@@ -10,7 +10,7 @@ with source_total as (
 fact_total as (
 
     select coalesce(sum(recognized_revenue), 0) as amount
-    from {{ ref('fct_finance_revenue') }}
+    from {{ ref('mart_finance_revenue') }}
 
 )
 

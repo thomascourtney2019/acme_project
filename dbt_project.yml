@@ -1,0 +1,34 @@
+name: shared_architecture
+version: "1.0.0"
+config-version: 2
+profile: starter_project
+require-dbt-version: [">=1.10.5", "<3.0.0"]
+
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Raw tables landed by Fivetran. Matches the schema in your starter_project profile.
+  raw_database: FIVETRAN
+  raw_schema: FIVETRAN_RESELECT_THENCEFORTH_STAGING
+
+models:
+  shared_architecture:
+    staging:
+      +materialized: view
+      +access: protected
+    shared:
+      +materialized: table
+      +group: core_data
+      +access: public
+    marts:
+      +materialized: table
+      marketing:
+        +group: marketing
+        +access: protected
+      finance:
+        +group: finance
+        +access: protected
+      semantic_layer:
+        +materialized: table

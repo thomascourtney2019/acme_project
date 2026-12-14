@@ -1,7 +1,7 @@
 semantic_models:
   - name: finance_revenue
     description: Invoice-grain revenue.
-    model: ref('fct_finance_revenue')
+    model: ref('mart_finance_revenue')
     defaults:
       agg_time_dimension: invoice_date
     entities:
@@ -25,8 +25,8 @@ semantic_models:
         expr: refund_amount
 
   - name: customer_economics
-    description: Customer-grain attribution, subscriptions and acquisition cost.
-    model: ref('fct_customer_unit_economics')
+    description: Customer-grain attribution, ARR and acquisition cost.
+    model: ref('mart_arr_retention')
     defaults:
       agg_time_dimension: signup_date
     entities:
@@ -42,6 +42,8 @@ semantic_models:
         type: categorical
       - name: plan_tier
         type: categorical
+      - name: retention_status
+        type: categorical
     measures:
       - name: active_subscriptions
         agg: sum
@@ -49,6 +51,9 @@ semantic_models:
       - name: total_active_mrr
         agg: sum
         expr: active_mrr
+      - name: total_active_arr
+        agg: sum
+        expr: active_arr
       - name: customer_acquisition_cost
         agg: sum
         expr: acquisition_cost

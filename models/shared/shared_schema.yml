@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: Governed customer and campaign attribution, one row per customer. Consumed by Marketing and Finance.
+    latest_version: 1
+    config:
+      group: core_data
+      access: public
+      contract:
+        enforced: true
+    columns:
+      - name: customer_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: customer_name
+        data_type: varchar
+      - name: email_hash
+        data_type: varchar
+      - name: company_name
+        data_type: varchar
+      - name: country_code
+        data_type: varchar
+      - name: campaign_id
+        data_type: varchar
+      - name: campaign_name
+        data_type: varchar
+      - name: acquisition_channel
+        data_type: varchar
+        data_tests: [not_null]
+      - name: acquisition_cost
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: created_at
+        data_type: timestamp_ntz
+        data_tests: [not_null]
+      - name: is_active
+        data_type: boolean
+        data_tests: [not_null]
+    versions:
+      - v: 1
+        defined_in: dim_customers
+        config:
+          alias: dim_customers
+
+  - name: fct_subscriptions
+    description: Governed subscription lifecycle, one row per subscription. Consumed by Marketing and Finance.
+    latest_version: 1
+    config:
+      group: core_data
+      access: public
+      contract:
+        enforced: true
+    columns:
+      - name: subscription_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: plan_tier
+        data_type: varchar
+        data_tests: [not_null]
+      - name: subscription_status
+        data_type: varchar
+        data_tests: [not_null]
+      - name: is_active_subscription
+        data_type: boolean
+        data_tests: [not_null]
+      - name: mrr_amount
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: arr_amount
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: started_at
+        data_type: timestamp_ntz
+        data_tests: [not_null]
+      - name: canceled_at
+        data_type: timestamp_ntz
+    versions:
+      - v: 1
+        defined_in: fct_subscriptions
+        config:
+          alias: fct_subscriptions

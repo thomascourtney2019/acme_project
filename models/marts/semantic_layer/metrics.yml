@@ -1,6 +1,6 @@
-# Gross margin of 0.80 is a demo assumption. Confirm it with Finance.
+# The 0.80 gross margin is a demo assumption. Confirm it with Finance.
 metrics:
-  - name: recognized_revenue
+  - name: total_recognized_revenue
     label: Recognized Revenue
     description: Paid and open invoices; void excluded.
     type: simple
@@ -18,12 +18,18 @@ metrics:
     type: simple
     type_params:
       measure: active_subscriptions
-  - name: mrr
-    label: MRR
+  - name: active_mrr
+    label: Active MRR
     description: Current monthly recurring revenue.
     type: simple
     type_params:
       measure: total_active_mrr
+  - name: active_arr
+    label: Active ARR
+    description: Current annual recurring revenue.
+    type: simple
+    type_params:
+      measure: total_active_arr
   - name: acquisition_spend
     label: Acquisition Spend
     description: Campaign spend allocated to customers.
@@ -53,20 +59,12 @@ metrics:
     description: Recognized revenue less refunds.
     type: derived
     type_params:
-      expr: "recognized_revenue - refunds"
+      expr: "total_recognized_revenue - refunds"
       metrics:
-        - name: recognized_revenue
+        - name: total_recognized_revenue
         - name: refunds
-  - name: arr
-    label: ARR
-    description: Current MRR times 12.
-    type: derived
-    type_params:
-      expr: "mrr * 12"
-      metrics:
-        - name: mrr
-  - name: cac
-    label: CAC
+  - name: customer_acquisition_cost
+    label: Customer Acquisition Cost
     description: Acquisition spend per paid-acquired customer.
     type: derived
     type_params:
