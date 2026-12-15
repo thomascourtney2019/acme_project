@@ -473,14 +473,14 @@ Verified in Snowflake after the Fivetran run (recognized revenue 498,100, refund
 
 Definitions to state if asked: CAC is for paid-acquired customers only. LTV is realized to date at an assumed 80% gross margin, not a forecast. Plan tier is the current plan. Grouping by `metric_time` on CAC cohorts by signup date, while revenue uses invoice date.
 
-## 3. Suggested 60 minutes (mapped to the four challenge phases)
-| Min | Phase | Segment |
+## 3. Suggested 60 minutes (discovery calls already happened)
+| Min | Segment | What happens |
 |---|---|---|
-| 0-2 | Open | Framing and agenda, no product |
-| 2-15 | Live discovery | No slides or code. Ask, probe, play back the top 3 pains (docs/DISCOVERY_GUIDE.md) |
-| 15-43 | Tailored demo | 3 or 4 modules chosen by what they said (docs/DEMO_PLAYBOOK.md): ingest and freshness, incremental, schema change, contracts and lineage, metrics, mesh |
-| 43-55 | Q&A and objections | docs/OBJECTIONS.md: Snowflake-native dbt, Dynamic Tables, Databricks, security and governance, cost |
-| 55-60 | Close | POC and next step, then out of role: three asks |
+| 0-3 | Open and recap | Agenda, recap of discovery, ask for corrections (docs/DISCOVERY_RECAP.md) |
+| 3-10 | Why it matters | Answer first, Marketing's result, validation elsewhere |
+| 10-42 | Live in the product | 3 or 4 modules chosen by the room, interruptions welcome (docs/DEMO_PLAYBOOK.md) |
+| 42-52 | ROI, risk and questions | Impact, ROI, alternatives and security (docs/OBJECTIONS.md) |
+| 52-60 | Next step and feedback | Pilot, then out of role: three asks |
 
 Pain to notebook section: slow pipelines -> 9 Incremental; schema drift -> 9 and contracts; siloed metrics -> metrics section; ownership and scale -> 10 Mesh.
 

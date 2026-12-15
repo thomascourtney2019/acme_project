@@ -1,18 +1,18 @@
 # Demo playbook: mapping the challenge phases to this repo
 
-## Run of show (60 min)
-| Min | Phase | What happens | Assets |
+## Run of show (60 min, discovery already happened)
+| Min | Segment | What happens | Assets |
 |---|---|---|---|
-| 0-2 | Open | One-line framing, set the agenda, no product yet | Cover, agenda slides |
-| 2-15 | Live discovery (10-15) | Ask, probe, capture. No slides or code | DISCOVERY_GUIDE.md, "What I heard" slide |
-| 15-43 | Tailored demo (20-30) | Playback pains, then 3 or 4 modules chosen from what they said | Demo map slide, notebook sections, dbt platform |
-| 43-55 | Q&A and objections (10-15) | Answer from OBJECTIONS.md, use appendix slides | Objection slides |
-| 55-60 | Close | POC, next step, then out of role: three asks | poc, cta, asks |
+| 0-3 | Open and recap | Agenda, recap of discovery, ask for corrections | agenda, discovery, heard slides |
+| 3-10 | Why it matters | Answer first, Marketing's result, validation elsewhere | exec, act1-marketing, proof |
+| 10-42 | Live in the product | 3 or 4 modules, interruptions welcome | architecture, demo-map, notebook |
+| 42-52 | ROI, risk and questions | Impact, ROI, alternatives, security, adoption | impact, roi, obj-platform, obj-security, risk |
+| 52-60 | Next step and feedback | Pilot, CTA, then out of role: three asks | poc, cta, asks |
 
-If discovery runs long, cut a demo module, never the playback.
+If the panel interrupts early, answer briefly and say where it is covered. If time runs short, cut a module, never the next step.
 
-## Pre-work (case study prompt)
-- Read the prospect profile; write 3 hypotheses (slow pipelines, siloed metrics, broken dashboards). The "What I heard" slide is pre-filled with them. Replace with real answers live.
+## Pre-work
+- Rehearse the recap so it takes two minutes. The specifics are invented; keep them consistent across slides and speech.
 - Dry run the full notebook once on Dec 21. Have `seed/neon_incremental_batch.sql` ready.
 
 ## Modules (pick by pain)
