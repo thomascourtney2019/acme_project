@@ -27,6 +27,7 @@ Cells that edit a model change it, run dbt, and **always restore the file**, so 
 | 6 Freshness | Only the branches with new data |
 | 7 Metrics | One definition of revenue and CAC (`dbt sl` on the platform, or `mf` self-hosted) |
 | 8 Verify | The numbers in Snowflake match the baseline |
+| 9 Mesh | A second project builds on the shared models |
 
 **Before you start:** `~/.dbt/profiles.yml` points at `FIVETRAN` with role `DBT_DEV_ROLE`, Fivetran has synced, and you opened this notebook from the repo root or the `notebooks/` folder.
 
@@ -428,7 +429,35 @@ def q(sql):
 """)
 
 md("""
-## 9. Leave it clean
+## 9. Mesh: a second project that builds on the first
+
+The Finance team can own its own project and still reuse the shared models. The folder `mesh/finance_consumer` is a second dbt project. Read `mesh/README.md` for the three ways to wire projects together and what is enforced in each.
+""")
+md("""
+### `dbt deps` and `dbt build --select +finance_arr_by_channel` (inside `mesh/finance_consumer`)
+
+**`dbt deps`** reads the consumer's `packages.yml`, which lists the producer project (`shared_architecture`) as a local package, and installs it with `dbt_utils`. This is the "hybrid mesh" route: it works on dbt Core, Fusion and dbt platform. On dbt platform Enterprise the same idea becomes `dependencies.yml` with a `projects:` list and true cross-project `ref`.
+
+**`dbt build --select +finance_arr_by_channel`** builds the one consumer model plus everything upstream of it. The consumer model reads only the producer's **public, contracted, versioned** models, with `ref('shared_architecture', 'dim_customers', v=1)`. The consumer's own contract is also checked, so a wrong column type fails here.
+
+The first run also builds the producer's models into your dev schema, because `+` includes upstream. After that, `--select finance_arr_by_channel` builds only the consumer. In production the producer has its own job.
+
+**Expect:** a pass for every step (about 30), with `finance_arr_by_channel` as the last model. This was tested on dbt Core 1.11 with DuckDB. It has **not** yet been run with dbt 2.0 on Snowflake, so treat the first run as a rehearsal.
+""")
+code("""
+sh("cd mesh/finance_consumer && dbt deps && dbt build --select +finance_arr_by_channel")
+""")
+md("""
+### `dbt show` on the consumer model
+
+Previews the Finance data product: one row per acquisition channel with customer count and active ARR. **Expect:** six channels, and the total of `active_arr` equal to **646,800**, the same figure as `mart_arr_retention` and the `active_arr` metric in section 7. The Finance project reached the same number without re-implementing any customer or subscription logic.
+""")
+code("""
+sh("cd mesh/finance_consumer && dbt show --inline \\"select sum(active_arr) as total_arr, count(*) as channels from {{ ref('finance_arr_by_channel') }}\\"")
+""")
+
+md("""
+## 10. Leave it clean
 
 ### `git status --short -- models`
 

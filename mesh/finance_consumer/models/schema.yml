@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: finance_arr_by_channel
+    description: Active ARR by acquisition channel. Built only on the producer's public, contracted models.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: acquisition_channel
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: customers
+        data_type: number(38,0)
+      - name: active_arr
+        data_type: number(18,2)

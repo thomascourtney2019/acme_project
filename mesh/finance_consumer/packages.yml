@@ -1,0 +1,4 @@
+# Hybrid mesh: the producer project is installed as a package (works in dbt Core, Fusion and dbt platform).
+# On dbt platform Enterprise, replace this file with dependencies.yml (see ../README.md) to get true cross-project ref.
+packages:
+  - local: ../..

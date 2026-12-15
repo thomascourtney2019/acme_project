@@ -77,6 +77,17 @@ Expected finance baseline: 498,100, 9,600 and 521 invoices.
 - `dbt build --select dim_customers` alone fails in a fresh schema, because the staging models it reads do not exist yet. Use `--select +dim_customers+` (upstream and downstream) or `--select dim_customers+` after a full build.
 - `state:modified+` and `source_status:fresher+` need `--state ./prod_artifacts` (see the table above).
 
+### Mesh (second project, `mesh/finance_consumer`)
+
+```bash
+cd mesh/finance_consumer
+dbt deps                                     # installs the producer project as a local package
+dbt build --select +finance_arr_by_channel   # first run builds producer models too
+dbt build --select finance_arr_by_channel    # afterwards: consumer only
+```
+
+Expect active ARR to total **646,800**. Status: **Test copy** (dbt Core 1.11, DuckDB). Not run on Snowflake or dbt 2.0. True cross-project `ref` needs dbt platform Enterprise. See `mesh/README.md`.
+
 ## Where each command runs
 | Place | What runs there | Notes |
 |---|---|---|
@@ -491,3 +502,4 @@ Record a full run beforehand. Keep screenshots of the contract error, the Explai
 | 2026-12-14 | Fixed `dbt1005` (latest version pointer), Fivetran job passed 74 of 74 |
 | 2026-12-14 | Added skills, demo notebook, `setup.sh` and requirements. Fixed the Intel Mac `cryptography` build |
 | 2026-12-14 | Notebook run: contract failure confirmed as designed. `dbt sl` needs dbt platform, so added the `mf` route (Test copy only) |
+| 2026-12-15 | Added `mesh/` with a Finance consumer project (hybrid mesh via package dependency), notebook section 9 and mesh README. Test copy only |
