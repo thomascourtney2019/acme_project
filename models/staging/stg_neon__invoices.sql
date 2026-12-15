@@ -6,7 +6,8 @@ with source as (
         subscription_id,
         invoice_date,
         invoice_amount,
-        invoice_status
+        invoice_status,
+        _fivetran_synced
     from {{ source('neon', 'invoices') }}
     where coalesce(_fivetran_deleted, false) = false
 
@@ -18,5 +19,6 @@ select
     subscription_id::varchar as subscription_id,
     invoice_date::date as invoice_date,
     coalesce(invoice_amount, 0)::number(18,2) as invoice_amount,
-    lower(invoice_status)::varchar as invoice_status
+    lower(invoice_status)::varchar as invoice_status,
+    _fivetran_synced::timestamp_ntz as source_synced_at
 from source

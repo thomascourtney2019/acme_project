@@ -27,7 +27,8 @@ Cells that edit a model change it, run dbt, and **always restore the file**, so 
 | 6 Freshness | Only the branches with new data |
 | 7 Metrics | One definition of revenue and CAC (`dbt sl` on the platform, or `mf` self-hosted) |
 | 8 Verify | The numbers in Snowflake match the baseline |
-| 9 Mesh | A second project builds on the shared models |
+| 9 Incremental | Only changed rows are read and written, gated by Fivetran sync time |
+| 10 Mesh | A second project builds on the shared models |
 
 **Before you start:** `~/.dbt/profiles.yml` points at `FIVETRAN` with role `DBT_DEV_ROLE`, Fivetran has synced, and you opened this notebook from the repo root or the `notebooks/` folder.
 
@@ -429,7 +430,67 @@ def q(sql):
 """)
 
 md("""
-## 9. Mesh: a second project that builds on the first
+## 9. Incremental loads and freshness
+
+Only two models are incremental, because only they read data that changes row by row: `fct_subscriptions` (a subscription changes plan and status in place) and `mart_finance_revenue` (an invoice gets late payments, refunds and a new owner). Everything else is small and rebuilt each run, or is a view over Fivetran's own incremental load.
+
+**How a run decides what to load.** Fivetran stamps every row it writes with `_fivetran_synced`. Each incremental model keeps the newest stamp it has processed (its *watermark*) and, on the next run, reads only rows stamped later, minus a six-hour safety window (`incremental_lookback_hours`). Nothing new in Neon means nothing is read or written. The revenue mart watches every table an invoice depends on (invoice, payments, subscription, customer, campaign), and it reads the raw tables, so deletes count as changes.
+
+**Try it.** In the Neon SQL editor run **one part** of `seed/neon_incremental_batch.sql` (for example part A, new business), sync the `postgres` connection in Fivetran, then run the cells below. Each part says how many rows to expect.
+""")
+md("""
+### `dbt source freshness`
+
+Before building, check the data arrived. For each source table dbt reads the newest `_fivetran_synced` and compares its age with **that table's own limits** in `models/staging/sources.yml`: transactional tables (`invoices`, `payments`) warn after 12 hours, slow-changing ones (`customers`, `campaigns`) after 48 and 168. It only reads, and it saves `target/sources.json`.
+
+**Expect:** five lines. A table that has not changed in a while can warn even when the pipeline is healthy, because `_fivetran_synced` only moves when a row changes.
+""")
+code("""
+sh("dbt source freshness")
+""")
+md("""
+### `dbt build --select mart_finance_revenue fct_subscriptions`
+
+Builds the two incremental models and their tests. On an incremental run each model's SQL contains a filter like `last_source_synced_at > (newest stored value minus 6 hours)`, so it selects only changed rows, then **merges** them into the existing table on the key (`invoice_id`, `subscription_id`). A row is written only if its content hash or its sync time differs from the stored row. A final `delete` removes rows Fivetran has marked deleted.
+
+The tests are part of the design: `assert_payments_reconcile_to_finance_mart` and `assert_revenue_attribution_matches_customers` fail if a late payment or a re-attributed customer is missed, and `dbt_utils.recency` warns if a watermark stops advancing.
+
+**Expect:** the models run as `incremental`, every test passes, and no `recency` warning.
+""")
+code("""
+sh("dbt build --select mart_finance_revenue fct_subscriptions")
+""")
+md("""
+### See which rows were written
+
+Every row carries the sync time it was built from. Grouping by that time shows the batches: most invoices keep the stamp from the original load, and only the rows you changed carry the new one.
+
+**Expect (after Neon part A):** one large group of 521 invoices and a small newer group of 6. After part C (an upgrade) the customer's invoices (about 10) move to the newest stamp, and no others.
+""")
+code("""
+sh("dbt show --inline \\"select last_source_synced_at, count(*) as invoices from {{ ref('mart_finance_revenue') }} group by 1 order by 1 desc\\" --limit 6")
+""")
+md("""
+### Prove the incremental result is correct
+
+An incremental table is only trustworthy if it equals what a full rebuild would produce. `--full-refresh` drops and rebuilds both models from scratch. Run it after the cells above and compare totals: the figures should not move. Schedule the same command weekly as a drift check, and run it once whenever you change the **logic** of an incremental model.
+
+**Expect:** the same row counts and totals as before the rebuild, and every test passing.
+""")
+code("""
+sh("dbt build --full-refresh --select mart_finance_revenue fct_subscriptions")
+""")
+md("""
+### Tuning the safety window
+
+`--vars '{"incremental_lookback_hours": 0}'` removes the six-hour window, so the models read only rows stamped strictly after the stored watermark. It is the sharpest demonstration of "only new data", but the default of six hours is safer in production, because it re-checks recently loaded rows in case a row committed late. Rows re-read inside the window are not rewritten unless they changed.
+""")
+code("""
+sh("dbt build --select mart_finance_revenue fct_subscriptions --vars '{\\"incremental_lookback_hours\\": 0}'")
+""")
+
+md("""
+## 10. Mesh: a second project that builds on the first
 
 The Finance team can own its own project and still reuse the shared models. The folder `mesh/finance_consumer` is a second dbt project. Read `mesh/README.md` for the three ways to wire projects together and what is enforced in each.
 """)
@@ -457,7 +518,7 @@ sh("cd mesh/finance_consumer && dbt show --inline \\"select sum(active_arr) as t
 """)
 
 md("""
-## 10. Leave it clean
+## 11. Leave it clean
 
 ### `git status --short -- models`
 

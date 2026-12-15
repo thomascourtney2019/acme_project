@@ -3,25 +3,87 @@
         materialized='incremental',
         incremental_strategy='merge',
         unique_key='invoice_id',
-        on_schema_change='fail',
+        on_schema_change='append_new_columns',
         post_hook="{% if is_incremental() %}delete from {{ this }} where invoice_id not in (select invoice_id from {{ ref('stg_neon__invoices') }}){% endif %}"
     )
 }}
 
 -- Grain: one row per invoice. Every join below is 1:1 on its right-hand side.
--- The post_hook removes invoices that Fivetran has since soft-deleted.
--- Changes are found with a row hash, so late payments, deleted payments and
--- shared-model changes are all picked up without a time watermark.
-with invoices as (
+--
+-- HOW IT LOADS
+-- 1. change_signals collects, per invoice, the last time Fivetran re-synced ANY row the
+--    invoice depends on: the invoice, its payments, its subscription, its customer and
+--    that customer's campaign. It reads the raw tables, so soft-deleted rows count too.
+-- 2. On an incremental run only invoices whose last change is newer than the watermark
+--    (the largest last_source_synced_at already stored, minus a lookback window) are built.
+-- 3. A built row is written only if its row_hash or last_source_synced_at differs from the
+--    stored row. The row hash covers the business columns.
+-- 4. The post_hook removes invoices that Fivetran has since soft-deleted.
+-- on_schema_change is append_new_columns so that adding a column (as this change did) back-fills
+-- itself on the next run. The contract in finance_schema.yml still pins the allowed columns.
+-- A watermark on the invoices table alone would miss late payments, deleted payments and
+-- customer or campaign changes, which re-attribute old invoices.
+with change_signals as (
+
+    select invoice_id::varchar as invoice_id, _fivetran_synced::timestamp_ntz as synced_at
+    from {{ source('neon', 'invoices') }}
+
+    union all
+
+    select invoice_id::varchar, _fivetran_synced::timestamp_ntz
+    from {{ source('neon', 'payments') }}
+
+    union all
+
+    select invoices.invoice_id::varchar, subscriptions._fivetran_synced::timestamp_ntz
+    from {{ source('neon', 'invoices') }} as invoices
+    inner join {{ source('neon', 'subscriptions') }} as subscriptions
+        on invoices.subscription_id = subscriptions.subscription_id
+
+    union all
+
+    select invoices.invoice_id::varchar, customers._fivetran_synced::timestamp_ntz
+    from {{ source('neon', 'invoices') }} as invoices
+    inner join {{ source('neon', 'customers') }} as customers
+        on invoices.customer_id = customers.customer_id
+
+    union all
+
+    select invoices.invoice_id::varchar, campaigns._fivetran_synced::timestamp_ntz
+    from {{ source('neon', 'invoices') }} as invoices
+    inner join {{ source('neon', 'customers') }} as customers
+        on invoices.customer_id = customers.customer_id
+    inner join {{ source('neon', 'campaigns') }} as campaigns
+        on customers.campaign_id = campaigns.campaign_id
+
+),
+
+invoice_last_change as (
 
     select
         invoice_id,
-        customer_id,
-        subscription_id,
-        invoice_date,
-        invoice_amount,
-        invoice_status
-    from {{ ref('stg_neon__invoices') }}
+        max(synced_at) as last_source_synced_at
+    from change_signals
+    group by invoice_id
+
+),
+
+invoices as (
+
+    select
+        staged_invoices.invoice_id,
+        staged_invoices.customer_id,
+        staged_invoices.subscription_id,
+        staged_invoices.invoice_date,
+        staged_invoices.invoice_amount,
+        staged_invoices.invoice_status,
+        invoice_last_change.last_source_synced_at
+    from {{ ref('stg_neon__invoices') }} as staged_invoices
+    inner join invoice_last_change
+        on staged_invoices.invoice_id = invoice_last_change.invoice_id
+    {% if is_incremental() %}
+    where {{ watermark_predicate('invoice_last_change.last_source_synced_at', 'last_source_synced_at') }}
+    {% endif %}
 
 ),
 
@@ -32,6 +94,7 @@ payments_by_invoice as (
         sum(case when payment_status = 'succeeded' then payment_amount else 0 end) as collected_amount,
         sum(case when payment_status = 'refunded' then payment_amount else 0 end) as refund_amount
     from {{ ref('stg_neon__payments') }}
+    where invoice_id in (select invoice_id from invoices)
     group by invoice_id
 
 ),
@@ -70,6 +133,7 @@ attributed as (
         -- Left join: finance totals must reconcile even if marketing has no record.
         coalesce(customers.acquisition_channel, 'unattributed') as acquisition_channel,
         invoices.invoice_amount,
+        invoices.last_source_synced_at,
         case
             when invoices.invoice_status in ('paid', 'open') then invoices.invoice_amount
             else 0
@@ -113,7 +177,8 @@ select
     hashed.recognized_revenue::number(18,2) as recognized_revenue,
     hashed.collected_amount::number(18,2) as collected_amount,
     hashed.refund_amount::number(18,2) as refund_amount,
-    hashed.row_hash::varchar as row_hash
+    hashed.row_hash::varchar as row_hash,
+    hashed.last_source_synced_at::timestamp_ntz as last_source_synced_at
 from hashed
 
 {% if is_incremental() %}
@@ -121,4 +186,9 @@ left join {{ this }} as existing
     on hashed.invoice_id = existing.invoice_id
 where existing.invoice_id is null
     or existing.row_hash <> hashed.row_hash
+    {% if column_exists(this, 'last_source_synced_at') -%}
+    or existing.last_source_synced_at is distinct from hashed.last_source_synced_at
+    {%- else -%}
+    or 1 = 1  {#- column not built yet: rewrite every row once to back-fill it -#}
+    {%- endif %}
 {% endif %}

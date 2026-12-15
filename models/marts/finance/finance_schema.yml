@@ -46,6 +46,19 @@ models:
       - name: row_hash
         data_type: varchar
         data_tests: [not_null]
+      - name: last_source_synced_at
+        data_type: timestamp_ntz
+        description: Latest Fivetran sync time of any source row this invoice depends on. Incremental watermark.
+        data_tests: [not_null]
+    data_tests:
+      # Freshness gate on the model itself: warns if the watermark stops advancing.
+      - dbt_utils.recency:
+          arguments:
+            datepart: hour
+            field: last_source_synced_at
+            interval: 72
+          config:
+            severity: warn
 
   - name: mart_arr_retention
     description: Customer-grain ARR, lifetime revenue, acquisition cost and retention status.

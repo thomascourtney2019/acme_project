@@ -82,6 +82,19 @@ models:
         data_tests: [not_null]
       - name: canceled_at
         data_type: timestamp_ntz
+      - name: source_synced_at
+        data_type: timestamp_ntz
+        description: When Fivetran last synced this row. Used as the incremental watermark.
+        data_tests: [not_null]
+    data_tests:
+      # Freshness gate on the model itself: warns if the watermark stops advancing.
+      - dbt_utils.recency:
+          arguments:
+            datepart: hour
+            field: source_synced_at
+            interval: 72
+          config:
+            severity: warn
     versions:
       - v: 1
         defined_in: fct_subscriptions

@@ -88,6 +88,17 @@ dbt build --select finance_arr_by_channel    # afterwards: consumer only
 
 Expect active ARR to total **646,800**. Status: **Test copy** (dbt Core 1.11, DuckDB). Not run on Snowflake or dbt 2.0. True cross-project `ref` needs dbt platform Enterprise. See `mesh/README.md`.
 
+### Incremental loads and freshness
+
+```bash
+dbt source freshness                                          # per-table limits in models/staging/sources.yml
+dbt build --select mart_finance_revenue fct_subscriptions     # loads only rows Fivetran re-synced
+dbt build --full-refresh --select mart_finance_revenue fct_subscriptions   # drift check, or after changing model logic
+dbt build --select mart_finance_revenue --vars '{"incremental_lookback_hours": 0}'   # no safety window
+```
+
+Neon scripts: `seed/neon_incremental_batch.sql` (run one part, sync in Fivetran, then `dbt build`) and `seed/neon_schema_change.sql`. Each part lists the rows to expect. Details: `docs/schema_change_playbook.md`, `docs/incremental_test_results.md`. Status: **Test copy** (dbt Core 1.11, DuckDB). Not run on Snowflake, in the Fivetran job or on dbt 2.0. The first run after the merge rebuilds both incremental models once to back-fill the new columns.
+
 ## Where each command runs
 | Place | What runs there | Notes |
 |---|---|---|
@@ -503,3 +514,4 @@ Record a full run beforehand. Keep screenshots of the contract error, the Explai
 | 2026-12-14 | Added skills, demo notebook, `setup.sh` and requirements. Fixed the Intel Mac `cryptography` build |
 | 2026-12-14 | Notebook run: contract failure confirmed as designed. `dbt sl` needs dbt platform, so added the `mf` route (Test copy only) |
 | 2026-12-15 | Added `mesh/` with a Finance consumer project (hybrid mesh via package dependency), notebook section 9 and mesh README. Test copy only |
+| 2026-12-15 | Incremental `fct_subscriptions` and `mart_finance_revenue` gated by Fivetran sync time, per-table freshness, new tests, Neon incremental and schema-change scripts. Test copy only |

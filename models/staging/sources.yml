@@ -8,10 +8,16 @@ sources:
     config:
       loaded_at_field: _fivetran_synced
       freshness:
+        # Default for any table without its own setting below.
         warn_after: {count: 24, period: hour}
         error_after: {count: 72, period: hour}
     tables:
       - name: customers
+        # Freshness: slow-changing reference data.
+        config:
+          freshness:
+            warn_after: {count: 48, period: hour}
+            error_after: {count: 168, period: hour}
         columns:
           - name: customer_id
             data_tests: [unique, not_null]
@@ -27,6 +33,11 @@ sources:
           - name: _fivetran_deleted
           - name: _fivetran_synced
       - name: campaigns
+        # Freshness: slow-changing reference data.
+        config:
+          freshness:
+            warn_after: {count: 168, period: hour}
+            error_after: {count: 336, period: hour}
         columns:
           - name: campaign_id
             data_tests: [unique, not_null]
@@ -39,6 +50,11 @@ sources:
           - name: _fivetran_deleted
           - name: _fivetran_synced
       - name: subscriptions
+        # Freshness: changes with plan and status events.
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
+            error_after: {count: 72, period: hour}
         columns:
           - name: subscription_id
             data_tests: [unique, not_null]
@@ -52,6 +68,11 @@ sources:
           - name: _fivetran_deleted
           - name: _fivetran_synced
       - name: invoices
+        # Freshness: transactional: expected to change daily.
+        config:
+          freshness:
+            warn_after: {count: 12, period: hour}
+            error_after: {count: 48, period: hour}
         columns:
           - name: invoice_id
             data_tests: [unique, not_null]
@@ -64,6 +85,11 @@ sources:
           - name: _fivetran_deleted
           - name: _fivetran_synced
       - name: payments
+        # Freshness: transactional: expected to change daily.
+        config:
+          freshness:
+            warn_after: {count: 12, period: hour}
+            error_after: {count: 48, period: hour}
         columns:
           - name: payment_id
             data_tests: [unique, not_null]

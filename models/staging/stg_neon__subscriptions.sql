@@ -7,7 +7,8 @@ with source as (
         subscription_status,
         mrr_amount,
         started_at,
-        canceled_at
+        canceled_at,
+        _fivetran_synced
     from {{ source('neon', 'subscriptions') }}
     where coalesce(_fivetran_deleted, false) = false
 
@@ -20,5 +21,6 @@ select
     lower(subscription_status)::varchar as subscription_status,
     coalesce(mrr_amount, 0)::number(18,2) as mrr_amount,
     started_at::timestamp_ntz as started_at,
-    canceled_at::timestamp_ntz as canceled_at
+    canceled_at::timestamp_ntz as canceled_at,
+    _fivetran_synced::timestamp_ntz as source_synced_at
 from source
