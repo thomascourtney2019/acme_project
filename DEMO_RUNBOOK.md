@@ -9,6 +9,131 @@ Neon  --Fivetran-->  raw tables  -->  staging  -->  shared (core_data, public, c
                                                       '-- marts/semantic_layer (MetricFlow)
 ```
 
+> **Living document.** Last verified: **2026-12-14** on dbt 2.0.19 (Fusion), macOS x86_64, Snowflake. Status words used below: **Verified** (ran on the real stack), **Test copy** (ran on a DuckDB stand-in only), **Not run**. When you run something, update its status and the change log at the end (see "Keeping this current").
+
+## Contents
+1. [Command reference](#command-reference)
+2. [Where each command runs](#where-each-command-runs)
+3. [Names, schemas and roles](#names-schemas-and-roles)
+4. [Troubleshooting](#troubleshooting)
+5. [Tooling in this repo](#tooling-in-this-repo)
+6. [Keeping this current](#keeping-this-current)
+7. Demo material: checks (section 0), setup (1), script (2), timing (3), objections (4), the three asks (5), fallback (6), and the [change log](#change-log) at the end.
+
+## Command reference
+
+### Setup (once per machine)
+```bash
+./setup.sh                      # creates .venv with Jupyter, pandas and the Snowflake connector
+./setup.sh --with-metricflow    # optional: also creates .venv-mf with the `mf` command
+source .venv/bin/activate
+jupyter lab notebooks/dbt_demo_walkthrough.ipynb    # pick the "Acme dbt demo" kernel
+```
+Prerequisites: dbt 2.0.x on your PATH, `~/.dbt/profiles.yml` (section 1.3), and your private key at `~/.snowflake/rsa_key.p8`. Optional environment variables for the Snowflake cells: `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PRIVATE_KEY_PATH`, `SNOWFLAKE_ROLE`, `SNOWFLAKE_WAREHOUSE`. Never commit keys, `profiles.yml`, `dbt_cloud.yml` or `.user.yml`.
+
+### dbt commands (run from the repo root)
+| Command | What it does | Expected result | Status |
+|---|---|---|---|
+| `dbt --version` | Confirms the engine | `dbt 2.0.19` | Verified |
+| `dbt debug` | Tests the Snowflake connection | "All checks passed", about 3 s | Verified |
+| `dbt deps` | Installs packages | `dbt_utils` 1.4.2 | Verified |
+| `dbt parse` | Validates the project | Passes with 1 warning, `SemanticModelDeprecated` (cosmetic) | Verified |
+| `dbt ls --select +mart_finance_revenue` | Lineage as a list | Staging, both shared models, the mart, and tests | Verified |
+| `dbt ls --select group:core_data` | The shared layer | `dim_customers` v1, `fct_subscriptions` v1 and their tests | Verified |
+| `dbt source freshness` | Checks the 5 raw tables | 5 sources pass, writes `target/sources.json` | Verified |
+| `dbt build` | Builds and tests everything | 74 of 74 steps (12 models, 62 tests) in about 15 s | Verified (local and on Fivetran) |
+| `dbt show --select dim_customers --limit 5` | Previews rows | 5 rows, email shown as a hash | Verified |
+| `dbt build --select dim_customers+` after the contract edit (section 2.3) | Shows the contract stopping a bad change | **Exit 1 is correct.** `dim_customers` fails (`NUMBER` vs `VARCHAR`), 45 steps are skipped | Verified |
+| `dbt compile --target-path prod_artifacts` | Saves the "production" state | 74 of 74 | Verified |
+| `dbt ls --select state:modified+ --state ./prod_artifacts` | What Slim CI would build | `dim_customers`, its 4 downstream marts and their tests | Verified |
+| `dbt ls --select source_status:fresher+ --state ./prod_artifacts` | Branches with new data | **Empty unless Neon changed and Fivetran synced** | Verified (empty) |
+| `dbt build --select state:modified+ --defer --state ./prod_artifacts` | Real Slim CI run | Needs production tables to defer to | Not run |
+| dbt State and `dbt state explain` | Skips models that are up to date | Needs the dbt platform (billed feature, 30-day trial) | Not run |
+
+### Semantic Layer (metrics)
+Two routes. Use one.
+| Route | Command | Needs | Status |
+|---|---|---|---|
+| dbt platform | `dbt sl validate`, `dbt sl query --metrics ...` | A connected platform project on a Starter, Enterprise or Enterprise+ plan, `~/.dbt/dbt_cloud.yml`, and a `dbt-cloud: project-id:` block in `dbt_project.yml` | Failed locally with `Missing project in dbt_cloud.yaml` (no project connected) |
+| Self-hosted | `mf validate-configs`, `mf query --metrics ...` from `.venv-mf` | `./setup.sh --with-metricflow`. The notebook installs it, and builds `target/semantic_manifest.json` with dbt Core | Test copy (matches the baseline). Not yet run on Snowflake |
+
+Baseline (synthetic seed): recognized revenue 498,100, net revenue 488,500, active ARR 646,800, CAC 3,660, payback 5.19 months, LTV:CAC 1.67. Channel table is in section 2.5.
+
+### Snowflake checks (run in Snowsight)
+```sql
+-- Raw landing (Fivetran): expect 5 tables
+SELECT table_name FROM FIVETRAN.INFORMATION_SCHEMA.TABLES WHERE table_schema = 'POSTGRES_STAGING' ORDER BY 1;
+-- Deletes captured
+SELECT payment_id, _fivetran_deleted, _fivetran_synced FROM FIVETRAN.POSTGRES_STAGING.PAYMENTS WHERE _fivetran_deleted;
+-- Hashed email
+SELECT customer_id, email FROM FIVETRAN.POSTGRES_STAGING.CUSTOMERS LIMIT 5;
+-- Finance baseline (use DBT_TC_DEV for local builds, ACME_PROJECT for the Fivetran job)
+SELECT SUM(recognized_revenue), SUM(refund_amount), COUNT(*) FROM FIVETRAN.ACME_PROJECT.MART_FINANCE_REVENUE;
+```
+Expected finance baseline: 498,100, 9,600 and 521 invoices.
+
+### Selecting models safely
+- `dbt build` builds everything. Use it when unsure.
+- `dbt build --select dim_customers` alone fails in a fresh schema, because the staging models it reads do not exist yet. Use `--select +dim_customers+` (upstream and downstream) or `--select dim_customers+` after a full build.
+- `state:modified+` and `source_status:fresher+` need `--state ./prod_artifacts` (see the table above).
+
+## Where each command runs
+| Place | What runs there | Notes |
+|---|---|---|
+| Your Mac, dbt 2.0.19 (Fusion) | Everything in the dbt table above | Profile `starter_project`, target `dev`, schema `DBT_TC_DEV` |
+| Fivetran Transformations job "Acme dbt build" | `dbt build` on the same dbt version | Builds into `FIVETRAN.ACME_PROJECT`. `--debug` is accepted, `--log-level` is rejected. Fusion errors are hidden in its log, so reproduce failures locally. It pulls from GitHub periodically, so check line numbers in the log after a push |
+| `.venv-mf` (dbt Core 1.11 and MetricFlow) | `mf` commands | Separate from dbt 2.0 so two `dbt` commands never share a PATH |
+| dbt platform (optional) | `dbt sl`, dbt State, the Explain tab | Not connected yet |
+| Fivetran | Ingestion: connection `postgres`, query-based sync every 6 hours, capture deletes on, email hashed | Neon schema `staging` lands in `FIVETRAN.POSTGRES_STAGING` |
+
+## Names, schemas and roles
+| Item | Value |
+|---|---|
+| Snowflake account | `benvzev-fg31696` |
+| Database and warehouse | `FIVETRAN`, `COMPUTE_WH` |
+| Raw schema | `POSTGRES_STAGING` (var `raw_schema`) |
+| Local dev schema | `DBT_TC_DEV` |
+| Fivetran job schema | `ACME_PROJECT` |
+| dbt service user and role | `DBT_DEV`, `DBT_DEV_ROLE` (key-pair auth, upper-case user name) |
+| Shared models | `dim_customers` v1, `fct_subscriptions` v1 (group `core_data`, public, contract enforced, always referenced with `v=1`) |
+
+## Troubleshooting
+| Symptom | Cause | Fix |
+|---|---|---|
+| `dbt1005 Cannot create latest version pointer` | A versioned model with an `alias` collides with the auto "latest" view | Keep `latest_version_pointer: {enabled: false}` in `shared_schema.yml` |
+| `dbt1059 DuplicateConfigKey` | `profile:` appears twice in `dbt_project.yml` | Remove the duplicate |
+| `390100 Incorrect username or password` | Google-SSO users have no password | Use the key-pair service user `DBT_DEV` |
+| `390144 JWT token is invalid` | Lower-case user name in the key-pair issuer | Use the upper-case user `DBT_DEV` |
+| `Object ... STG_NEON__... does not exist` | One model built without its upstream | `dbt build` or `--select +dim_customers+` |
+| Fivetran job fails with no message | Fusion errors are hidden in that log | Reproduce locally with the same dbt version |
+| Fivetran runs old code after a push | Git sync lag | Check line numbers in the log, or wait |
+| Source tests fail right after a config change | Hashing triggers a re-sync, so rows are briefly empty | Wait for the sync and rerun |
+| `Failed building wheel for cryptography` (maturin, cargo) | Intel Macs have no prebuilt wheel for the newest `cryptography` | Already handled: `requirements*.txt` cap it below 49 and `setup.sh` uses `--prefer-binary`. Rerun `./setup.sh` |
+| `Missing project in dbt_cloud.yaml` (dbt1001) | `dbt sl` needs a dbt platform project | Use `mf` (`.venv-mf`) or connect a platform project |
+| `Unable to load the semantic manifest` (mf) | `mf` reads `target/semantic_manifest.json`, which dbt 2.0 does not write | The notebook builds it with dbt Core. By hand: `.venv-mf/bin/dbt parse --target-path target_mf`, then copy that one file into `target/` |
+| `AssertionError: Neither option is set up` | `.venv-mf` is missing | Rerun the cell (it installs), or `./setup.sh --with-metricflow` |
+| Red cell with `[exit 1]` in section 4 of the notebook | The contract failure working as designed | Expected |
+| Pylance "import could not be resolved" in VS Code | The editor is not using `.venv` | Python: Select Interpreter, choose `.venv`; pick the "Acme dbt demo" kernel |
+
+More detail: `docs/notebook_run_review.md`.
+
+## Tooling in this repo
+| Path | Purpose |
+|---|---|
+| `notebooks/dbt_demo_walkthrough.ipynb` | The commands above in demo order, with a "Say" line for each. Edit models temporarily and always restore them |
+| `.claude/skills/legacy-sql-to-dbt/` | Paste production SQL or Python and get a reuse, extend or build decision for this project |
+| `.claude/skills/legacy-validation-notebook/` | Generates a notebook that compares a legacy query with its dbt model |
+| `.claude/skills/dbt-demo-notebook/` | Rebuilds the demo notebook from `scripts/build_demo_notebook.py` (edit the script, not the notebook) |
+| `requirements.txt`, `requirements-metricflow.txt`, `setup.sh` | Environment setup |
+| `docs/notebook_run_review.md` | Findings from the first notebook runs |
+| `seed/` | Neon seed, demo-day change script, Snowflake rehearsal seed |
+
+## Keeping this current
+- **When to update:** after any run that changes a result, any new error and fix, any change to a command, a number in the baseline, a schema or role name, or a plan or entitlement decision.
+- **How:** change the row's Status and the "Last verified" date at the top, add a Troubleshooting row for any new error, and add a line to the change log. If a command changes, edit `.claude/skills/dbt-demo-notebook/scripts/build_demo_notebook.py` and rebuild the notebook, so the two stay in step.
+- **Never record** credentials, tokens, key contents or customer data here.
+- **Reviewers:** a Status of "Not run" or "Test copy" means unproven on the real stack. Treat it as open.
+
 ## 0. Check these first (they can sink the demo)
 
 | Risk | Why it matters | Action |
@@ -358,3 +483,11 @@ The brief asks for these from the hiring company, after the role play ends. Edit
 
 ## 6. Fallback
 Record a full run beforehand. Keep screenshots of the contract error, the Explain tab, and the metric output.
+
+## Change log
+| Date | Change |
+|---|---|
+| 2026-12-14 | Runbook rewritten for the real stack: Query-Based Fivetran sync, `POSTGRES_STAGING`, local key-pair auth, Fusion notes |
+| 2026-12-14 | Fixed `dbt1005` (latest version pointer), Fivetran job passed 74 of 74 |
+| 2026-12-14 | Added skills, demo notebook, `setup.sh` and requirements. Fixed the Intel Mac `cryptography` build |
+| 2026-12-14 | Notebook run: contract failure confirmed as designed. `dbt sl` needs dbt platform, so added the `mf` route (Test copy only) |
