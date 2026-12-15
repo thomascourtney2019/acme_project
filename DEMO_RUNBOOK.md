@@ -473,18 +473,16 @@ Verified in Snowflake after the Fivetran run (recognized revenue 498,100, refund
 
 Definitions to state if asked: CAC is for paid-acquired customers only. LTV is realized to date at an assumed 80% gross margin, not a forecast. Plan tier is the current plan. Grouping by `metric_time` on CAC cohorts by signup date, while revenue uses invoice date.
 
-## 3. Suggested 60 minutes
-| Min | Segment |
-|---|---|
-| 0-5 | Intros, confirm each persona's concern |
-| 5-10 | Problem: duplicate pipelines, silent drift, metric disagreement |
-| 10-18 | Fivetran ingestion |
-| 18-30 | Shared foundation and contract failure |
-| 30-37 | Compute efficiency (dbt State, Slim CI) |
-| 37-44 | Semantic Layer and the channel table |
-| 44-48 | ROI, customer proof, next step (e.g. 2-week pilot on one Finance report) |
-| 48-52 | Your three asks of the company (out of role) |
-| 52-60 | Buffer and feedback |
+## 3. Suggested 60 minutes (mapped to the four challenge phases)
+| Min | Phase | Segment |
+|---|---|---|
+| 0-2 | Open | Framing and agenda, no product |
+| 2-15 | Live discovery | No slides or code. Ask, probe, play back the top 3 pains (docs/DISCOVERY_GUIDE.md) |
+| 15-43 | Tailored demo | 3 or 4 modules chosen by what they said (docs/DEMO_PLAYBOOK.md): ingest and freshness, incremental, schema change, contracts and lineage, metrics, mesh |
+| 43-55 | Q&A and objections | docs/OBJECTIONS.md: Snowflake-native dbt, Dynamic Tables, Databricks, security and governance, cost |
+| 55-60 | Close | POC and next step, then out of role: three asks |
+
+Pain to notebook section: slow pipelines -> 9 Incremental; schema drift -> 9 and contracts; siloed metrics -> metrics section; ownership and scale -> 10 Mesh.
 
 ## 4. Likely objections
 - **"Why one project and not one per team?"** One project is the fastest way to remove duplication. Groups and access modifiers keep ownership clear, and the project can be split into a multi-project Mesh later without changing the contracts.
