@@ -1,5 +1,18 @@
 # The 0.80 gross margin is a demo assumption. Confirm it with Finance.
 metrics:
+  - name: sales
+    label: Sales
+    description: >
+      Recognized invoice revenue: paid and open invoices, void excluded,
+      before refunds (refunds are the separate `refunds` metric).
+      Calendar quarters. Owner: Finance.
+    type: simple
+    type_params:
+      measure: total_recognized_revenue
+    config:
+      meta:
+        owner: finance
+        certified: true
   - name: total_recognized_revenue
     label: Recognized Revenue
     description: Paid and open invoices; void excluded.

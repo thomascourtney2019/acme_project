@@ -1,0 +1,12 @@
+saved_queries:
+  - name: q1_sales
+    label: Q1 Sales (calendar 2026)
+    description: >
+      The one governed answer to "What were Q1 sales?". Calendar Q1 2026,
+      Sales metric, total (no grouping), so every tool and agent gets the same number.
+    query_params:
+      metrics:
+        - sales
+      where:
+        - "{{ TimeDimension('metric_time', 'day') }} >= '2026-01-01'"
+        - "{{ TimeDimension('metric_time', 'day') }} < '2026-04-01'"

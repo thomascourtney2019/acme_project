@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "metricflow": {
+      "command": "../../.venv-mf/bin/python",
+      "args": ["../../mcp/metricflow_local_server.py"],
+      "env": {
+        "DBT_PROJECT_DIR": "../..",
+        "MF_PATH": "../../.venv-mf/bin/mf"
+      }
+    }
+  }
+}

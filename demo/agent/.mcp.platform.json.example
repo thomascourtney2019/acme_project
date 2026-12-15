@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "dbt": {
+      "command": "uvx",
+      "args": ["dbt-mcp"],
+      "env": {
+        "DBT_HOST": "<your dbt platform host, e.g. cloud.getdbt.com>",
+        "DBT_TOKEN": "<set in your shell, never commit>",
+        "DBT_PROD_ENV_ID": "<numeric production environment id>"
+      }
+    }
+  }
+}

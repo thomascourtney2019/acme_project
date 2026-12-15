@@ -1,0 +1,2 @@
+# Local MetricFlow MCP server (mcp/metricflow_local_server.py). Install into .venv-mf.
+mcp<2
