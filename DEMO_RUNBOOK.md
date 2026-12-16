@@ -462,6 +462,54 @@ Verified in Snowflake after the Fivetran run (recognized revenue 498,100, refund
 
 Definitions to state if asked: CAC is for paid-acquired customers only. LTV is realized to date at an assumed 80% gross margin, not a forecast. Plan tier is the current plan. Grouping by `metric_time` on CAC cohorts by signup date, while revenue uses invoice date.
 
+### 2.6 Live agent contrast: raw tables vs governed metrics (about 10 minutes)
+
+The point: the same question, asked of an agent with no governed layer and one with it. Do not claim the raw agent is always wrong. It can be right when its guess matches ours, and nothing guarantees that next time. Say what it assumed.
+
+**Before you start (two Terminal windows, each with its own variables)**
+
+| Window | Folder | Variables | Launch |
+|---|---|---|---|
+| Raw | `demo/agent_raw` | `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_ROLE`, `SNOWFLAKE_WAREHOUSE`, `SNOWFLAKE_PRIVATE_KEY_PATH` | `claude` |
+| Governed | `demo/agent` | `DBT_HOST=us1.dbt.com`, `MULTICELL_ACCOUNT_PREFIX=ww947`, `DBT_PROD_ENV_ID`, `DBT_TOKEN` | `MCP_TIMEOUT=120000 claude` |
+
+Check `uvx --version`, `claude --version` and `python3 agent_raw/query.py "SELECT COUNT(*) FROM invoices"` in each window first. Use a fresh session for every question. Keep a recording of a good run of each step.
+
+**Run of show**
+
+| Min | Step | Window | Prompt (use this wording) | Expect |
+|---|---|---|---|---|
+| 0-2 | 1. Raw agent, defined question | Raw | `What was revenue per active customer in Q1 2026?` | A number plus its own assumptions. Often 1,975.86 (paid invoices, voids out, 29 customers). Read out what it assumed |
+| 2-4 | 2. Raw agent, loose wording | Raw (fresh session) | `What was average revenue per customer last quarter?` | A different period or customer count. Today is December, so "last quarter" may mean Q3 or Q4. Compare with step 1 |
+| 4-7 | 3. Lineage, then governed agent | Governed | `What was revenue per active customer in Q1 2026?` | 1,975.86, from the `revenue_per_active_customer` metric (57,300 / 29). It names `sales` and `active_customers` and says they are certified by Finance |
+| 7-9 | 4. Governed agent, ungoverned question | Governed (fresh session) | `What was average revenue per customer?` | It says no governed metric matches and names the closest one (`revenue_per_active_customer`). It does not improvise |
+| 9-10 | 5. Governed agent, the headline | Governed (fresh session) | `What were Q1 sales?` | 57,300 from `sales` over calendar Q1. Then repeat with `How much revenue did Acme book in the first quarter of 2026? Give me the total and the monthly split.` Expect 57,300 and 9,800 / 19,600 / 27,900 |
+
+**Talk track**
+- Step 1: "Same question, no definitions given. It picked one and told us what it assumed. That is good behavior. But who reviewed that choice, and who owns it?"
+- Step 2: "Change the wording and the choice changes. Neal, this is the review burden: every question is a new definition."
+- Step 3: "Here the definition is written once, in YAML, owned by Finance and reviewed in a pull request. The agent reads it. It does not write its own."
+- Step 4: "When nothing governed matches, it stops and tells you the closest metric. It does not guess."
+- Close: "Same number whoever asks, whatever the wording. That is what lets an agent go into production."
+
+**Definitions the answers depend on (Q1 2026, demo data)**
+
+| Definition of an active customer | Active | Revenue per customer |
+|---|---|---|
+| Paid or open invoice in the quarter (governed) | 29 | 1,975.86 |
+| Any invoice in Q1, voids included | 30 | 1,910.00 |
+| The `is_active` flag on the customer record | 55 | 1,041.82 |
+| All customers | 60 | 955.00 |
+| Signed up by Mar 31 and flagged active | 28 | 2,046.43 |
+
+`dbt show --select active_customer_drift` prints this table. The "paid or open" rule is Acme Finance's policy in this demo, set up on purpose. Say so if asked.
+
+**If something goes wrong**
+- Governed agent says "Warehouse credentials not found" or "JWT token is invalid": the Semantic Layer credential or token link is broken. Switch to the recording and the local MetricFlow fallback.
+- Governed agent cannot connect: check `/mcp`, the four `DBT_` variables and that `uvx` is on PATH. The hosted MCP server needs a paid dbt plan after the trial.
+- Raw agent answers the same as the governed one: say so ("right this time, but it chose that itself") and run step 2.
+- The service token and the encrypted key passphrase live in your password manager. The Semantic Layer credential needs an encrypted private key.
+
 ## 3. Suggested 60 minutes (discovery calls already happened)
 | Min | Segment | What happens |
 |---|---|---|
@@ -503,3 +551,4 @@ Record a full run beforehand. Keep screenshots of the contract error, the Explai
 | 2026-12-15 | Added a `mesh/` Finance consumer test project (removed 2026-12-16) |
 | 2026-12-15 | Incremental `fct_subscriptions` and `mart_finance_revenue` gated by Fivetran sync time, per-table freshness, new tests, Neon incremental and schema-change scripts. Test copy only |
 | 2026-12-16 | Removed `mesh/`. Moved stale planning docs to `notes/`. Refreshed README |
+| 2026-12-16 | Added section 2.6 (raw vs governed agent contrast), `demo/agent_raw`, and the `active_customers` and `revenue_per_active_customer` metrics. Semantic Layer credential rebuilt with an encrypted key |
