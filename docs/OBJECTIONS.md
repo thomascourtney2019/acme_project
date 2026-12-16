@@ -23,7 +23,7 @@ Principle: acknowledge, answer with one fact and one demo reference, then ask wh
 ## Security and governance
 - Auth: key-pair for the service user, role-scoped (`DBT_DEV_ROLE`); no credentials in the repo.
 - PII: `customers.email` hashed in Fivetran.
-- Governance: model groups, public/protected access, enforced contracts, versioned shared models; Mesh consumers depend on public models only (package route does not enforce access; cross-project refs need dbt platform Enterprise tier).
+- Governance: model groups, public/protected access, enforced contracts, versioned shared models. One project today; it can split into a multi-project Mesh later without changing the contracts (cross-project refs need dbt platform Enterprise).
 - Audit: git history, PRs, CI, run artifacts.
 
 ## "Is incremental risky? What if data arrives late or is deleted?"

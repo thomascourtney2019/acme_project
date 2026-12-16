@@ -69,11 +69,11 @@ Claude Code connects to the hosted dbt MCP server, which exposes only the Semant
 
 | Path | Purpose |
 |---|---|
-| `docs/` | Demo plan, discovery recap, objections, schema-change playbook, test notes. Some pages still describe earlier model names; `DEMO_RUNBOOK.md` and this file are the sources of truth |
+| `docs/` | Likely objections and the schema-change playbook |
 | `DEMO_RUNBOOK.md` | Setup history and the live demo script |
 | `notebooks/dbt_demo_walkthrough.ipynb` | The dbt commands to run during the demo |
 | `.claude/skills/` | `legacy-sql-to-dbt`, `legacy-validation-notebook`, `dbt-demo-notebook` |
-| `mesh/` | Test copy of a Finance consumer project (dbt Core, DuckDB). Not part of the platform build. Real cross-project refs need dbt platform Enterprise |
+| `notes/` | Earlier planning docs (40-minute plan, playbook, discovery recap, test reviews). Kept for reference; some describe earlier model names |
 | `legacy/` | Reserved for legacy SQL used with the conversion skills |
 
 ## Governance in one project

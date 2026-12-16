@@ -13,3 +13,10 @@ dbt_internal_packages/
 prod_artifacts/
 .venv-mf/
 target_mf/
+
+build.log
+.user.yml
+.vscode/
+.claude/settings.local.json
+profiles.yml.old
+demo/agent/.mcp.json
