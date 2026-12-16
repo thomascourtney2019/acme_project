@@ -28,8 +28,5 @@ models:
       marketing:
         +group: marketing
         +access: protected
-      finance:
-        +group: finance
-        +access: protected
       semantic_layer:
         +materialized: table
