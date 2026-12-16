@@ -13,23 +13,23 @@ where invoice_date >= '2026-01-01' and invoice_date < '2026-04-01'
 
 union all
 
--- 2. Paid and open invoices only. This is the governed definition (the sales metric).
-select '2. paid + open, void excluded (governed)', sum(case when invoice_status in ('paid', 'open') then invoice_amount else 0 end)   -- 57,300
-from {{ ref('fct_invoices') }}
+-- 2. Paid and open invoices only. This is Finance's governed definition (the sales metric).
+select '2. paid + open, void excluded (governed)', sum(recognized_revenue)   -- 57,300
+from {{ ref('mart_finance_revenue') }}
 where invoice_date >= '2026-01-01' and invoice_date < '2026-04-01'
 
 union all
 
 -- 3. The same as 2, then take refunds off
-select '3. net of refunds', sum(case when invoice_status in ('paid', 'open') then invoice_amount else 0 end) - sum(refund_amount)   -- 55,500
-from {{ ref('fct_invoices') }}
+select '3. net of refunds', sum(recognized_revenue) - sum(refund_amount)   -- 55,500
+from {{ ref('mart_finance_revenue') }}
 where invoice_date >= '2026-01-01' and invoice_date < '2026-04-01'
 
 union all
 
 -- 4. Someone whose "Q1" is a fiscal quarter starting in February
-select '4. "Q1" as a fiscal quarter from February', sum(case when invoice_status in ('paid', 'open') then invoice_amount else 0 end)   -- 82,700
-from {{ ref('fct_invoices') }}
+select '4. "Q1" as a fiscal quarter from February', sum(recognized_revenue)   -- 82,700
+from {{ ref('mart_finance_revenue') }}
 where invoice_date >= '2026-02-01' and invoice_date < '2026-05-01'
 
 order by 1

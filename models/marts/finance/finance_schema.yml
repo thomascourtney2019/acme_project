@@ -1,0 +1,86 @@
+version: 2
+
+# Finance's model and the semantic layer that sits on it.
+# The semantic model describes how the data can be sliced, and the metrics below
+# are the one definition of Finance's numbers that every dashboard and AI agent uses.
+
+models:
+  - name: mart_finance_revenue
+    description: One row per invoice, with recognized revenue, collections and refunds. Owned by Finance.
+    config:
+      # owned by the Finance team; only this project can ref() it
+      group: finance
+      access: protected
+      # dbt checks the table matches these column names and types, and fails the build if not
+      contract:
+        enforced: true
+
+    # Semantic layer: turn this model into a semantic model so metrics can be
+    # sliced by its columns, for example sales by country or by channel.
+    semantic_model:
+      enabled: true
+      name: finance_revenue
+    # the date that "Q1", "by month" and so on are measured against
+    agg_time_dimension: invoice_date
+
+    columns:
+      - name: invoice_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+        entity:
+          type: primary
+          name: invoice
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: invoice_date
+        data_type: date
+        data_tests: [not_null]
+        granularity: day
+        dimension:
+          type: time
+      - name: invoice_status
+        data_type: varchar
+        dimension:
+          type: categorical
+      - name: country_code
+        data_type: varchar
+        dimension:
+          type: categorical
+      - name: acquisition_channel
+        data_type: varchar
+        dimension:
+          type: categorical
+      - name: invoice_amount
+        data_type: number(18,2)
+      - name: recognized_revenue
+        data_type: number(18,2)
+        data_tests: [not_null]
+      - name: collected_amount
+        data_type: number(18,2)
+      - name: refund_amount
+        data_type: number(18,2)
+        data_tests: [not_null]
+
+    # Finance's metric definitions. Simple metrics live next to the data they read.
+    metrics:
+      - name: sales
+        label: Sales
+        description: >
+          Recognized invoice revenue: paid and open invoices, with void invoices left out.
+          Refunds are not subtracted (see net_revenue). Calendar quarters. Owner: Finance.
+        type: simple
+        agg: sum
+        expr: recognized_revenue
+        config:
+          meta:
+            owner: finance
+            certified: true
+      - name: refunds
+        label: Refunds
+        description: Refunded payments, counted in the month of the original invoice.
+        type: simple
+        agg: sum
+        expr: refund_amount

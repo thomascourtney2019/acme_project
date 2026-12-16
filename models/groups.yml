@@ -10,3 +10,8 @@ groups:
     owner:
       name: Marketing Analytics
       email: marketing-analytics@acme.example
+
+  - name: finance
+    owner:
+      name: Finance Analytics
+      email: finance-analytics@acme.example

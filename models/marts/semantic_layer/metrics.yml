@@ -1,6 +1,6 @@
 # Metrics that are built from other metrics go in this file.
 # The simple ones (sales, refunds) sit next to the data they read, in
-# models/shared/shared_schema.yml.
+# models/marts/finance/finance_schema.yml.
 metrics:
   - name: net_revenue
     label: Net Revenue

@@ -1,12 +1,11 @@
 version: 2
 
-# These are the shared "core" models. Marketing and Finance both build on them.
-# Besides the usual tests and contracts, this file also holds the semantic layer:
-# how each model can be joined and sliced, and the metric definitions.
+# These are the shared "core" models. Finance and Marketing both build on them,
+# so customer and invoice logic is written (and fixed) in one place.
 
 models:
   - name: dim_customers
-    description: One row per customer, plus the campaign that brought them in. Used by Marketing and by the semantic layer.
+    description: One row per customer, plus the campaign that brought them in. Used by Finance and Marketing.
     config:
       group: core_data
       # public means other teams (and other dbt projects) are allowed to ref() it
@@ -14,30 +13,16 @@ models:
       # dbt checks the table matches these column names and types, and fails the build if not
       contract:
         enforced: true
-
-    # Semantic layer: turn this model into a semantic model so metrics can be
-    # sliced by its columns, for example sales by country.
-    semantic_model:
-      enabled: true
-      name: customers
-    agg_time_dimension: created_at
-
     columns:
       - name: customer_id
         data_type: varchar
         data_tests: [unique, not_null]
-        # the primary key; fct_invoices joins to it through the "customer" entity
-        entity:
-          type: primary
-          name: customer
       - name: customer_name
         data_type: varchar
       - name: company_name
         data_type: varchar
       - name: country_code
         data_type: varchar
-        dimension:
-          type: categorical
       - name: campaign_id
         data_type: varchar
       - name: campaign_name
@@ -45,37 +30,21 @@ models:
       - name: acquisition_channel
         data_type: varchar
         data_tests: [not_null]
-        dimension:
-          type: categorical
       - name: created_at
         data_type: timestamp_ntz
         data_tests: [not_null]
-        granularity: day
-        dimension:
-          type: time
 
   - name: fct_invoices
-    description: One row per invoice, with the amounts collected and refunded against it. Used by Finance's metrics and by Marketing.
+    description: One row per invoice, with the amounts collected and refunded against it. Used by Finance and Marketing.
     config:
       group: core_data
       access: public
       contract:
         enforced: true
-
-    # Semantic layer: this is the model the Sales metric reads from
-    semantic_model:
-      enabled: true
-      name: invoices
-    # the date that "Q1", "by month" and so on are measured against
-    agg_time_dimension: invoice_date
-
     columns:
       - name: invoice_id
         data_type: varchar
         data_tests: [unique, not_null]
-        entity:
-          type: primary
-          name: invoice
       - name: customer_id
         data_type: varchar
         data_tests:
@@ -85,52 +54,19 @@ models:
               arguments:
                 to: ref('dim_customers')
                 field: customer_id
-        # this is what lets MetricFlow join sales to the customer dimensions
-        entity:
-          type: foreign
-          name: customer
       - name: invoice_date
         data_type: date
         data_tests: [not_null]
-        granularity: day
-        dimension:
-          type: time
       - name: invoice_status
         data_type: varchar
         data_tests:
-          # fail loudly if a new status shows up that the sales definition doesn't know about
+          # fail loudly if a new status shows up that Finance's revenue rule doesn't know about
           - accepted_values:
               arguments:
                 values: ['paid', 'open', 'void']
-        dimension:
-          type: categorical
       - name: invoice_amount
         data_type: number(18,2)
       - name: collected_amount
         data_type: number(18,2)
       - name: refund_amount
         data_type: number(18,2)
-
-    # Finance's metric definitions. This is the one place "sales" is defined,
-    # so every dashboard and every AI agent gets the same number.
-    metrics:
-      - name: sales
-        label: Sales
-        description: >
-          Invoice revenue from paid and open invoices. Void invoices are left out
-          and refunds are not subtracted (see net_revenue). Calendar quarters.
-          Owner: Finance.
-        type: simple
-        agg: sum
-        # the business rule: only paid and open invoices count, voids count as zero
-        expr: "case when invoice_status in ('paid', 'open') then invoice_amount else 0 end"
-        config:
-          meta:
-            owner: finance
-            certified: true
-      - name: refunds
-        label: Refunds
-        description: Refunded payments, counted in the month of the original invoice.
-        type: simple
-        agg: sum
-        expr: refund_amount
