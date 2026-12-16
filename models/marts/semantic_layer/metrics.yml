@@ -10,3 +10,12 @@ metrics:
     input_metrics:
       - name: sales
       - name: refunds
+
+  - name: revenue_per_active_customer
+    label: Revenue per active customer
+    description: Sales divided by active customers, both measured over the same period.
+    type: derived
+    expr: "sales / active_customers"
+    input_metrics:
+      - name: sales
+      - name: active_customers

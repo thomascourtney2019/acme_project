@@ -84,3 +84,18 @@ models:
         type: simple
         agg: sum
         expr: refund_amount
+      - name: active_customers
+        label: Active customers
+        description: >
+          Customers with at least one recognized invoice (paid or open, void excluded)
+          in the period. This is Finance's definition, not the is_active flag on the
+          customer record. Owner: Finance.
+        type: simple
+        agg: count_distinct
+        expr: customer_id
+        filter: |
+          {{ Dimension('invoice__invoice_status') }} in ('paid', 'open')
+        config:
+          meta:
+            owner: finance
+            certified: true
