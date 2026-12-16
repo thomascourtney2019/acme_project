@@ -1,8 +1,8 @@
 # Self-hosted MetricFlow (the `mf` command) for the Semantic Layer demo when there is no dbt platform project.
 # Install in its OWN virtual environment (.venv-mf), never next to dbt 2.0 (Fusion): dbt-core would
 # put a second `dbt` command on your PATH. ./setup.sh --with-metricflow does this for you.
-dbt-core>=1.11,<1.12
-dbt-snowflake>=1.11,<1.12
+dbt-core>=1.12,<1.13
+dbt-snowflake>=1.12,<1.13
 dbt-metricflow>=0.16,<0.17
 # Capped at 48: Intel Macs have no prebuilt wheel for newer releases, and pip would try to compile them with Rust.
 cryptography>=46.0.5,<49
