@@ -1,4 +1,5 @@
--- Grain: one row per campaign.
+-- Grain: one row per campaign. Built straight on the shared models, so Marketing
+-- reuses Core Data's customer and subscription definitions with no copied logic.
 with campaigns as (
 
     select
@@ -10,16 +11,38 @@ with campaigns as (
 
 ),
 
+customers as (
+
+    select
+        customer_id,
+        campaign_id
+    from {{ ref('dim_customers', v=1) }}
+    where campaign_id is not null
+
+),
+
+subscriptions as (
+
+    select
+        customer_id,
+        count(*) as subscription_count,
+        sum(case when is_active_subscription then mrr_amount else 0 end) as active_mrr
+    from {{ ref('fct_subscriptions', v=1) }}
+    group by customer_id
+
+),
+
 attribution as (
 
     select
-        campaign_id,
+        customers.campaign_id,
         count(*) as acquired_customers,
-        sum(case when is_converted_to_paid then 1 else 0 end) as converted_customers,
-        sum(active_mrr) as active_mrr
-    from {{ ref('mart_marketing_attribution') }}
-    where campaign_id is not null
-    group by campaign_id
+        sum(case when coalesce(subscriptions.subscription_count, 0) > 0 then 1 else 0 end) as converted_customers,
+        sum(coalesce(subscriptions.active_mrr, 0)) as active_mrr
+    from customers
+    left join subscriptions
+        on customers.customer_id = subscriptions.customer_id
+    group by customers.campaign_id
 
 )
 

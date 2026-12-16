@@ -11,8 +11,7 @@ Project `shared_architecture`. Raw data: `FIVETRAN.POSTGRES_STAGING` (Fivetran c
 | staging | `stg_neon__payments` | one row per payment | refunds are `payment_status = 'refunded'` |
 | shared | `dim_customers` (v1) | one row per customer | group `core_data`, public, contract, includes acquisition channel and cost |
 | shared | `fct_subscriptions` (v1) | one row per subscription | group `core_data`, public, contract, includes `mrr_amount`, `arr_amount` |
-| marts/marketing | `mart_marketing_attribution` | per customer attribution | |
-| marts/marketing | `mart_campaign_performance` | per campaign | |
+| marts/marketing | `mart_campaign_performance` | per campaign | reads `dim_customers` and `fct_subscriptions` directly |
 | marts/finance | `mart_finance_revenue` | one row per invoice | incremental merge, row hash, soft-delete post_hook |
 | marts/finance | `mart_arr_retention` | ARR and retention | |
 | marts/semantic_layer | `time_spine`, `semantic_models.yml`, `metrics.yml` | | metrics: `total_recognized_revenue`, `net_revenue`, `active_arr`, `customer_acquisition_cost`, `cac_payback_months`, `ltv_to_cac_ratio` |

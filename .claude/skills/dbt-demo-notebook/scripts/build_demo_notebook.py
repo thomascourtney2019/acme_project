@@ -256,7 +256,7 @@ The next cell adds a harmless comment to `dim_customers.sql` (inside a `temporar
 - `--state ./prod_artifacts` tells dbt which snapshot to compare with.
 - `state:modified` selects resources that changed since the snapshot; the trailing `+` adds everything downstream.
 
-`dbt ls` only lists, so nothing runs. **Expect:** `dim_customers` v1, the four marts that read it (`mart_arr_retention`, `mart_campaign_performance`, `mart_finance_revenue`, `mart_marketing_attribution`) and their tests, and **not** the staging models or `fct_subscriptions`. In CI you would run `dbt build` with the same selector to build only these.
+`dbt ls` only lists, so nothing runs. **Expect:** `dim_customers` v1, the three marts that read it (`mart_arr_retention`, `mart_campaign_performance`, `mart_finance_revenue`) and their tests, and **not** the staging models or `fct_subscriptions`. In CI you would run `dbt build` with the same selector to build only these.
 """)
 code("""
 def add_comment(sql):

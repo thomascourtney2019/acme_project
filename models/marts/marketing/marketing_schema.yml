@@ -1,39 +1,6 @@
 version: 2
 
 models:
-  - name: mart_marketing_attribution
-    description: Customer-grain campaign attribution and conversion.
-    config:
-      group: marketing
-      access: protected
-      contract:
-        enforced: true
-    columns:
-      - name: customer_id
-        data_type: varchar
-        constraints:
-          - type: not_null
-        data_tests: [unique, not_null]
-      - name: campaign_id
-        data_type: varchar
-      - name: campaign_name
-        data_type: varchar
-      - name: acquisition_channel
-        data_type: varchar
-        data_tests: [not_null]
-      - name: acquisition_cost
-        data_type: number(18,2)
-        data_tests: [not_null]
-      - name: created_at
-        data_type: timestamp_ntz
-        data_tests: [not_null]
-      - name: is_converted_to_paid
-        data_type: boolean
-        data_tests: [not_null]
-      - name: active_mrr
-        data_type: number(18,2)
-        data_tests: [not_null]
-
   - name: mart_campaign_performance
     description: Campaign-grain spend, conversion and payback.
     config:
