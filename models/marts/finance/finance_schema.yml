@@ -80,10 +80,14 @@ models:
             certified: true
       - name: refunds
         label: Refunds
-        description: Refunded payments, counted in the month of the original invoice.
+        description: >
+          Refunded payments, counted in the month of the original invoice. Owner: Finance.
         type: simple
         agg: sum
         expr: refund_amount
+        config:
+          meta:
+            owner: finance
       - name: active_customers
         label: Active customers
         description: >

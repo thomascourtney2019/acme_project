@@ -4,18 +4,26 @@
 metrics:
   - name: net_revenue
     label: Net Revenue
-    description: Sales minus refunds.
+    description: >
+      Sales minus refunds. Owner: Finance.
     type: derived
     expr: "sales - refunds"
     input_metrics:
       - name: sales
       - name: refunds
+    config:
+      meta:
+        owner: finance
 
   - name: revenue_per_active_customer
     label: Revenue per active customer
-    description: Sales divided by active customers, both measured over the same period.
+    description: >
+      Sales divided by active customers, both measured over the same period. Owner: Finance.
     type: derived
     expr: "sales / active_customers"
     input_metrics:
       - name: sales
       - name: active_customers
+    config:
+      meta:
+        owner: finance

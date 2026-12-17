@@ -18,6 +18,7 @@ models:
   shared_architecture:
     staging:
       +materialized: view
+      +group: core_data
       +access: protected
     shared:
       +materialized: table
@@ -33,3 +34,4 @@ models:
         +access: protected
       semantic_layer:
         +materialized: table
+        +group: core_data

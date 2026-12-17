@@ -4,6 +4,10 @@ saved_queries:
     description: >
       The one governed answer to "What were Q1 sales?". Calendar Q1 2026,
       Sales metric, total (no grouping), so every tool and agent gets the same number.
+    config:
+      group: finance
+      meta:
+        owner: finance
     query_params:
       metrics:
         - sales
