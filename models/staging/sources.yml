@@ -19,7 +19,15 @@ sources:
       - name: customers
         columns:
           - name: customer_id
-            data_tests: [unique, not_null]
+            data_tests:
+              # Soft delete mode keeps the replaced version of a changed row, flagged as deleted.
+              # Check only the live rows.
+              - unique:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
+              - not_null:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
       - name: campaigns
         # Campaigns rarely change, so it is allowed to go stale for 30 days before it errors.
         # It still warns after 24 hours, which makes it the "stale source" example in the demo.
@@ -29,12 +37,36 @@ sources:
             error_after: {count: 30, period: day}
         columns:
           - name: campaign_id
-            data_tests: [unique, not_null]
+            data_tests:
+              # Soft delete mode keeps the replaced version of a changed row, flagged as deleted.
+              # Check only the live rows.
+              - unique:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
+              - not_null:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
       - name: invoices
         columns:
           - name: invoice_id
-            data_tests: [unique, not_null]
+            data_tests:
+              # Soft delete mode keeps the replaced version of a changed row, flagged as deleted.
+              # Check only the live rows.
+              - unique:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
+              - not_null:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
       - name: payments
         columns:
           - name: payment_id
-            data_tests: [unique, not_null]
+            data_tests:
+              # Soft delete mode keeps the replaced version of a changed row, flagged as deleted.
+              # Check only the live rows.
+              - unique:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
+              - not_null:
+                  config:
+                    where: "coalesce(_fivetran_deleted, false) = false"
