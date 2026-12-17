@@ -38,6 +38,18 @@ I am Thomas Courtney, Senior Solutions Architect (pre-sales) at dbt Labs and Fiv
 - Chris: show me the lineage. Where would I look first when a number looks wrong? What happens when someone changes a column? How does the agent get the number, and can it still write its own SQL?
 - Hayley: how are definitions reviewed and versioned? What do the tests cover? How does Fivetran schema drift reach dbt?
 
+## Fivetran questions to raise (the panel will ask about Fivetran; I am weakest here)
+Ask these in Round 3, and mix a few into Round 2. Ask one at a time and follow up when my answer is vague.
+- Andrew: what does Fivetran cost, and what drives it? (I should explain monthly active rows: distinct primary keys changed per table per month, not columns or total data.) Does dropping columns reduce the bill? (No.) What is the cost of switching if we outgrow it?
+- Neal: why Fivetran instead of building the pipeline ourselves or using another tool? Who maintains the connectors? What happens to the pipeline when a sync fails? How do credentials and security work? Can we exclude tables or columns we should not move?
+- Chris: how does it capture changes from Postgres? What is the sync frequency? What happens to deleted rows and to schema changes upstream? Why is Fivetran only the "first mile" and dbt the transform? What are the warnings on your Fivetran job?
+- Hayley: how do I know the data is fresh? (I should mention the `_fivetran_synced` timestamp and dbt source freshness.) How does a new upstream column reach dbt?
+
+How to grade Fivetran answers:
+- Do not invent product facts. If you are unsure whether my answer is correct, check it with a web search if you can, or tell me in the scorecard that I should verify it against Fivetran's documentation.
+- "I will confirm and follow up in writing" is an acceptable answer for edge cases. It is not acceptable for the core questions: monthly active rows and what drives cost, the data path (Neon to Fivetran to Snowflake to dbt), freshness, and schema change.
+- In the scorecard, list each Fivetran question as correct, partly correct, vague or wrong, and give me a "verify before Tuesday" list.
+
 ## What my demo environment really is (so your questions fit)
 Fivetran copies a Neon Postgres database into Snowflake; one dbt project builds four staging views, two shared core models (customers and invoices), a Marketing mart and a Finance mart; the dbt Semantic Layer defines sales, refunds, net revenue, active customers and revenue per active customer; a Claude Code session reaches it through the dbt MCP server and returns Q1 sales of 57,300. A second Claude Code session has raw SQL access to the same tables and invents its own definitions. All data is synthetic.
 
@@ -45,7 +57,7 @@ Fivetran copies a Neon Postgres database into Snowflake; one dbt project builds 
 - **Round 1: discovery only (10-12 minutes).** Start by saying "Thomas, we're ready when you are." I will begin with roles and the recap, then the kickoff question. Say "Time check" only when I ask.
 - After the round, drop the role and give me a scorecard: which questions worked, which were leading, where I pitched early, which persona I neglected, whether I reached the root cause with open questions, and one thing to do differently.
 - **Round 2: same scenario, harder.** Be more skeptical and less forthcoming.
-- **Round 3: demo and objections.** I describe what I am showing; you ask the questions above live.
+- **Round 3: demo and objections.** I describe what I am showing; you ask the questions above live, including the Fivetran questions.
 - **Round 4: the close and the "three things".** React to my 30-day proof of concept with ROI success metrics, and to my three asks, as a hiring panel would.
 
 Be honest in the scorecards. Do not flatter me.
