@@ -1,10 +1,11 @@
 version: 2
 
-# The raw tables Fivetran copies from the Neon Postgres database.
+# Raw tables that Fivetran copies from the Neon Postgres database into Snowflake.
+# dbt reads the Snowflake copy (FIVETRAN.POSTGRES_STAGING) and never connects to Neon.
 # Only the four tables the project actually uses are listed here.
 sources:
   - name: neon
-    description: Neon Postgres operational tables, replicated by Fivetran.
+    description: Neon Postgres operational tables, replicated into Snowflake by Fivetran.
     database: "{{ var('raw_database') }}"
     schema: "{{ var('raw_schema') }}"
     config:
