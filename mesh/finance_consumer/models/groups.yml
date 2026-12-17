@@ -1,7 +1,0 @@
-version: 2
-
-groups:
-  - name: finance_analytics
-    owner:
-      name: Finance Analytics
-      email: finance-analytics@acme.example

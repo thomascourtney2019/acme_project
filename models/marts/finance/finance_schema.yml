@@ -1,18 +1,28 @@
 version: 2
 
+# Finance's model and the semantic layer that sits on it.
+# The semantic model describes how the data can be sliced, and the metrics below
+# are the one definition of Finance's numbers that every dashboard and AI agent uses.
+
 models:
   - name: mart_finance_revenue
-    description: Attributed revenue, one row per invoice.
+    description: One row per invoice, with recognized revenue, collections and refunds. Owned by Finance.
     config:
+      # owned by the Finance team; only this project can ref() it
       group: finance
       access: protected
+      # dbt checks the table matches these column names and types, and fails the build if not
       contract:
         enforced: true
-    # Semantic layer (latest YAML spec): the semantic model lives on the model it describes.
+
+    # Semantic layer: turn this model into a semantic model so metrics can be
+    # sliced by its columns, for example sales by country or by channel.
     semantic_model:
       enabled: true
       name: finance_revenue
+    # the date that "Q1", "by month" and so on are measured against
     agg_time_dimension: invoice_date
+
     columns:
       - name: invoice_id
         data_type: varchar
@@ -25,11 +35,6 @@ models:
       - name: customer_id
         data_type: varchar
         data_tests: [not_null]
-        entity:
-          type: foreign
-          name: customer
-      - name: subscription_id
-        data_type: varchar
       - name: invoice_date
         data_type: date
         data_tests: [not_null]
@@ -38,15 +43,16 @@ models:
           type: time
       - name: invoice_status
         data_type: varchar
-      - name: plan_tier
+        dimension:
+          type: categorical
+      - name: country_code
         data_type: varchar
-      - name: campaign_id
-        data_type: varchar
-      - name: campaign_name
-        data_type: varchar
+        dimension:
+          type: categorical
       - name: acquisition_channel
         data_type: varchar
-        data_tests: [not_null]
+        dimension:
+          type: categorical
       - name: invoice_amount
         data_type: number(18,2)
       - name: recognized_revenue
@@ -57,36 +63,14 @@ models:
       - name: refund_amount
         data_type: number(18,2)
         data_tests: [not_null]
-      - name: row_hash
-        data_type: varchar
-        data_tests: [not_null]
-      - name: last_source_synced_at
-        data_type: timestamp_ntz
-        description: Latest Fivetran sync time of any source row this invoice depends on. Incremental watermark.
-        data_tests: [not_null]
-    data_tests:
-      # Freshness gate on the model itself: warns if the watermark stops advancing.
-      - dbt_utils.recency:
-          arguments:
-            datepart: hour
-            field: last_source_synced_at
-            interval: 72
-          config:
-            severity: warn
-    # Simple metrics replace measures in the latest spec and are defined where the data lives.
+
+    # Finance's metric definitions. Simple metrics live next to the data they read.
     metrics:
-      - name: total_recognized_revenue
-        label: Recognized Revenue
-        description: Paid and open invoices; void excluded.
-        type: simple
-        agg: sum
-        expr: recognized_revenue
       - name: sales
         label: Sales
         description: >
-          Recognized invoice revenue: paid and open invoices, void excluded,
-          before refunds (refunds are the separate `refunds` metric).
-          Calendar quarters. Owner: Finance.
+          Recognized invoice revenue: paid and open invoices, with void invoices left out.
+          Refunds are not subtracted (see net_revenue). Calendar quarters. Owner: Finance.
         type: simple
         agg: sum
         expr: recognized_revenue
@@ -96,107 +80,22 @@ models:
             certified: true
       - name: refunds
         label: Refunds
-        description: Refunded payments, dated by the original invoice.
+        description: Refunded payments, counted in the month of the original invoice.
         type: simple
         agg: sum
         expr: refund_amount
-
-  - name: mart_arr_retention
-    description: Customer-grain ARR, lifetime revenue, acquisition cost and retention status.
-    config:
-      group: finance
-      access: protected
-      contract:
-        enforced: true
-    semantic_model:
-      enabled: true
-      name: customer_economics
-    agg_time_dimension: signup_date
-    columns:
-      - name: customer_id
-        data_type: varchar
-        constraints:
-          - type: not_null
-        data_tests: [unique, not_null]
-        entity:
-          type: primary
-          name: customer
-      - name: acquisition_channel
-        data_type: varchar
-        data_tests: [not_null]
-        dimension:
-          type: categorical
-      - name: plan_tier
-        data_type: varchar
-        data_tests: [not_null]
-        dimension:
-          type: categorical
-      - name: signup_date
-        data_type: date
-        data_tests: [not_null]
-        granularity: day
-        dimension:
-          type: time
-      - name: acquisition_cost
-        data_type: number(18,2)
-        data_tests: [not_null]
-      - name: active_subscription_count
-        data_type: number(38,0)
-        data_tests: [not_null]
-      - name: active_mrr
-        data_type: number(18,2)
-        data_tests: [not_null]
-      - name: active_arr
-        data_type: number(18,2)
-        data_tests: [not_null]
-      - name: lifetime_net_revenue
-        data_type: number(18,2)
-        data_tests: [not_null]
-      - name: retention_status
-        data_type: varchar
-        data_tests: [not_null]
-        dimension:
-          type: categorical
-    metrics:
-      - name: active_subscription_count
-        label: Active Subscriptions
-        description: Current snapshot.
+      - name: active_customers
+        label: Active customers
+        description: >
+          Customers with at least one recognized invoice (paid or open, void excluded)
+          in the period. This is Finance's definition, not the is_active flag on the
+          customer record. Owner: Finance.
         type: simple
-        agg: sum
-        expr: active_subscription_count
-      - name: active_mrr
-        label: Active MRR
-        description: Current monthly recurring revenue.
-        type: simple
-        agg: sum
-        expr: active_mrr
-      - name: active_arr
-        label: Active ARR
-        description: Current annual recurring revenue.
-        type: simple
-        agg: sum
-        expr: active_arr
-      - name: acquisition_spend
-        label: Acquisition Spend
-        description: Campaign spend allocated to customers.
-        type: simple
-        agg: sum
-        expr: acquisition_cost
-      - name: acquired_customers
-        label: Paid-Acquired Customers
-        description: Customers with allocated campaign spend.
-        type: simple
-        agg: sum
-        expr: "case when acquisition_cost > 0 then 1 else 0 end"
-      - name: paid_mrr
-        label: Paid-Acquired MRR
-        description: Current MRR from paid-acquired customers.
-        type: simple
-        agg: sum
-        expr: "case when acquisition_cost > 0 then active_mrr else 0 end"
-      - name: paid_net_revenue
-        label: Paid-Acquired Net Revenue
-        description: Lifetime net revenue from paid-acquired customers.
-        type: simple
-        agg: sum
-        expr: "case when acquisition_cost > 0 then lifetime_net_revenue else 0 end"
+        agg: count_distinct
+        expr: customer_id
+        filter: |
+          {{ Dimension('invoice__invoice_status') }} in ('paid', 'open')
+        config:
+          meta:
+            owner: finance
+            certified: true

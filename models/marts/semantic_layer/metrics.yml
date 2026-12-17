@@ -1,37 +1,21 @@
-# Cross-model (derived) metrics stay under the top-level `metrics:` key in the latest spec.
-# Simple metrics now live next to their model, in
-#   models/marts/finance/finance_schema.yml
-# The 0.80 gross margin is a demo assumption. Confirm it with Finance.
+# Metrics that are built from other metrics go in this file.
+# The simple ones (sales, refunds) sit next to the data they read, in
+# models/marts/finance/finance_schema.yml.
 metrics:
   - name: net_revenue
     label: Net Revenue
-    description: Recognized revenue less refunds.
+    description: Sales minus refunds.
     type: derived
-    expr: "total_recognized_revenue - refunds"
+    expr: "sales - refunds"
     input_metrics:
-      - name: total_recognized_revenue
+      - name: sales
       - name: refunds
-  - name: customer_acquisition_cost
-    label: Customer Acquisition Cost
-    description: Acquisition spend per paid-acquired customer.
+
+  - name: revenue_per_active_customer
+    label: Revenue per active customer
+    description: Sales divided by active customers, both measured over the same period.
     type: derived
-    expr: "acquisition_spend / nullif(acquired_customers, 0)"
+    expr: "sales / active_customers"
     input_metrics:
-      - name: acquisition_spend
-      - name: acquired_customers
-  - name: cac_payback_months
-    label: CAC Payback (months)
-    description: Spend divided by monthly gross margin from paid-acquired customers.
-    type: derived
-    expr: "acquisition_spend / nullif(paid_mrr * 0.80, 0)"
-    input_metrics:
-      - name: acquisition_spend
-      - name: paid_mrr
-  - name: ltv_to_cac_ratio
-    label: Realized LTV to CAC
-    description: Gross margin earned to date per unit of acquisition spend. Not a forecast.
-    type: derived
-    expr: "(paid_net_revenue * 0.80) / nullif(acquisition_spend, 0)"
-    input_metrics:
-      - name: paid_net_revenue
-      - name: acquisition_spend
+      - name: sales
+      - name: active_customers

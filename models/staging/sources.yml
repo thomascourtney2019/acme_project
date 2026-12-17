@@ -1,102 +1,33 @@
 version: 2
 
+# The raw tables Fivetran copies from the Neon Postgres database.
+# Only the four tables the project actually uses are listed here.
 sources:
   - name: neon
     description: Neon Postgres operational tables, replicated by Fivetran.
     database: "{{ var('raw_database') }}"
     schema: "{{ var('raw_schema') }}"
     config:
+      # Fivetran stamps every row with the time it was last synced.
+      # `dbt source freshness` uses it to warn us if the sync stops running.
       loaded_at_field: _fivetran_synced
       freshness:
-        # Default for any table without its own setting below.
         warn_after: {count: 24, period: hour}
         error_after: {count: 72, period: hour}
     tables:
       - name: customers
-        # Freshness: slow-changing reference data.
-        config:
-          freshness:
-            warn_after: {count: 48, period: hour}
-            error_after: {count: 168, period: hour}
         columns:
           - name: customer_id
             data_tests: [unique, not_null]
-          - name: customer_name
-          - name: email
-            description: PII. Hash this column in the Fivetran connection's Schema tab.
-          - name: company_name
-          - name: country_code
-          - name: campaign_id
-          - name: signed_up_at
-          - name: is_active
-          - name: updated_at
-          - name: _fivetran_deleted
-          - name: _fivetran_synced
       - name: campaigns
-        # Freshness: slow-changing reference data.
-        config:
-          freshness:
-            warn_after: {count: 168, period: hour}
-            error_after: {count: 336, period: hour}
         columns:
           - name: campaign_id
             data_tests: [unique, not_null]
-          - name: campaign_name
-          - name: acquisition_channel
-          - name: campaign_spend
-          - name: start_date
-          - name: end_date
-          - name: updated_at
-          - name: _fivetran_deleted
-          - name: _fivetran_synced
-      - name: subscriptions
-        # Freshness: changes with plan and status events.
-        config:
-          freshness:
-            warn_after: {count: 24, period: hour}
-            error_after: {count: 72, period: hour}
-        columns:
-          - name: subscription_id
-            data_tests: [unique, not_null]
-          - name: customer_id
-          - name: plan_tier
-          - name: subscription_status
-          - name: mrr_amount
-          - name: started_at
-          - name: canceled_at
-          - name: updated_at
-          - name: _fivetran_deleted
-          - name: _fivetran_synced
       - name: invoices
-        # Freshness: transactional: expected to change daily.
-        config:
-          freshness:
-            warn_after: {count: 12, period: hour}
-            error_after: {count: 48, period: hour}
         columns:
           - name: invoice_id
             data_tests: [unique, not_null]
-          - name: customer_id
-          - name: subscription_id
-          - name: invoice_date
-          - name: invoice_amount
-          - name: invoice_status
-          - name: updated_at
-          - name: _fivetran_deleted
-          - name: _fivetran_synced
       - name: payments
-        # Freshness: transactional: expected to change daily.
-        config:
-          freshness:
-            warn_after: {count: 12, period: hour}
-            error_after: {count: 48, period: hour}
         columns:
           - name: payment_id
             data_tests: [unique, not_null]
-          - name: invoice_id
-          - name: payment_amount
-          - name: payment_status
-          - name: paid_at
-          - name: updated_at
-          - name: _fivetran_deleted
-          - name: _fivetran_synced

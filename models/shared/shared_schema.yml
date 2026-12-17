@@ -1,14 +1,16 @@
 version: 2
 
+# These are the shared "core" models. Finance and Marketing both build on them,
+# so customer and invoice logic is written (and fixed) in one place.
+
 models:
   - name: dim_customers
-    description: Governed customer and campaign attribution, one row per customer. Consumed by Marketing and Finance.
-    latest_version: 1
+    description: One row per customer, plus the campaign that brought them in. Used by Finance and Marketing.
     config:
       group: core_data
+      # public means other teams (and other dbt projects) are allowed to ref() it
       access: public
-      latest_version_pointer:
-        enabled: false  # versions are aliased to the clean table name; the auto 'latest' view would collide
+      # dbt checks the table matches these column names and types, and fails the build if not
       contract:
         enforced: true
     columns:
@@ -16,8 +18,6 @@ models:
         data_type: varchar
         data_tests: [unique, not_null]
       - name: customer_name
-        data_type: varchar
-      - name: email_hash
         data_type: varchar
       - name: company_name
         data_type: varchar
@@ -30,73 +30,43 @@ models:
       - name: acquisition_channel
         data_type: varchar
         data_tests: [not_null]
-      - name: acquisition_cost
-        data_type: number(18,2)
-        data_tests: [not_null]
       - name: created_at
         data_type: timestamp_ntz
         data_tests: [not_null]
-      - name: is_active
-        data_type: boolean
-        data_tests: [not_null]
-    versions:
-      - v: 1
-        defined_in: dim_customers
-        config:
-          alias: dim_customers
 
-  - name: fct_subscriptions
-    description: Governed subscription lifecycle, one row per subscription. Consumed by Marketing and Finance.
-    latest_version: 1
+  - name: fct_invoices
+    description: One row per invoice, with the amounts collected and refunded against it. Used by Finance and Marketing.
     config:
       group: core_data
       access: public
-      latest_version_pointer:
-        enabled: false  # versions are aliased to the clean table name; the auto 'latest' view would collide
       contract:
         enforced: true
     columns:
-      - name: subscription_id
+      - name: invoice_id
         data_type: varchar
         data_tests: [unique, not_null]
       - name: customer_id
         data_type: varchar
+        data_tests:
+          - not_null
+          # every invoice must belong to a customer that exists in dim_customers
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: invoice_date
+        data_type: date
         data_tests: [not_null]
-      - name: plan_tier
+      - name: invoice_status
         data_type: varchar
-        data_tests: [not_null]
-      - name: subscription_status
-        data_type: varchar
-        data_tests: [not_null]
-      - name: is_active_subscription
-        data_type: boolean
-        data_tests: [not_null]
-      - name: mrr_amount
+        data_tests:
+          # fail loudly if a new status shows up that Finance's revenue rule doesn't know about
+          - accepted_values:
+              arguments:
+                values: ['paid', 'open', 'void']
+      - name: invoice_amount
         data_type: number(18,2)
-        data_tests: [not_null]
-      - name: arr_amount
+      - name: collected_amount
         data_type: number(18,2)
-        data_tests: [not_null]
-      - name: started_at
-        data_type: timestamp_ntz
-        data_tests: [not_null]
-      - name: canceled_at
-        data_type: timestamp_ntz
-      - name: source_synced_at
-        data_type: timestamp_ntz
-        description: When Fivetran last synced this row. Used as the incremental watermark.
-        data_tests: [not_null]
-    data_tests:
-      # Freshness gate on the model itself: warns if the watermark stops advancing.
-      - dbt_utils.recency:
-          arguments:
-            datepart: hour
-            field: source_synced_at
-            interval: 72
-          config:
-            severity: warn
-    versions:
-      - v: 1
-        defined_in: fct_subscriptions
-        config:
-          alias: fct_subscriptions
+      - name: refund_amount
+        data_type: number(18,2)

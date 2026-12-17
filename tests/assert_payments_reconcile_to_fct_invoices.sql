@@ -1,5 +1,6 @@
--- Fails if the incremental revenue mart drifts from the payments in staging
--- (catches late payments and deleted payments that an invoice-only watermark would miss).
+-- The money collected and refunded in fct_invoices should match the payments in staging.
+-- Only payments that belong to a real invoice are counted on the staging side,
+-- because those are the only ones fct_invoices can pick up.
 with expected as (
 
     select
@@ -16,10 +17,11 @@ actual as (
     select
         sum(collected_amount) as collected_amount,
         sum(refund_amount) as refund_amount
-    from {{ ref('mart_finance_revenue') }}
+    from {{ ref('fct_invoices') }}
 
 )
 
+-- return a row only when the two sides disagree
 select
     expected.collected_amount as expected_collected,
     actual.collected_amount as actual_collected,

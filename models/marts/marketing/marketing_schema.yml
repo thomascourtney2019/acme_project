@@ -2,10 +2,12 @@ version: 2
 
 models:
   - name: mart_campaign_performance
-    description: Campaign-grain spend, conversion and payback.
+    description: One row per campaign, with spend, customers acquired, customers who paid, and cost per customer.
     config:
+      # owned by the Marketing team; only this project can ref() it
       group: marketing
       access: protected
+      # dbt checks the table matches these column names and types, and fails the build if not
       contract:
         enforced: true
     columns:
@@ -25,15 +27,12 @@ models:
       - name: acquired_customers
         data_type: number(38,0)
         data_tests: [not_null]
-      - name: converted_customers
+      - name: paying_customers
         data_type: number(38,0)
         data_tests: [not_null]
       - name: conversion_rate
         data_type: number(18,4)
-      - name: active_mrr
-        data_type: number(18,2)
-        data_tests: [not_null]
       - name: cost_per_acquired_customer
         data_type: number(18,2)
-      - name: simple_payback_months
+      - name: cost_per_paying_customer
         data_type: number(18,2)

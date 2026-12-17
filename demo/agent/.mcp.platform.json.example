@@ -2,11 +2,16 @@
   "mcpServers": {
     "dbt": {
       "command": "uvx",
-      "args": ["dbt-mcp"],
+      "args": [
+        "dbt-mcp"
+      ],
       "env": {
         "DBT_HOST": "${DBT_HOST}",
+        "MULTICELL_ACCOUNT_PREFIX": "${MULTICELL_ACCOUNT_PREFIX}",
         "DBT_TOKEN": "${DBT_TOKEN}",
-        "DBT_PROD_ENV_ID": "${DBT_PROD_ENV_ID}"
+        "DBT_PROD_ENV_ID": "${DBT_PROD_ENV_ID}",
+        "DISABLE_REMOTE": "true",
+        "DISABLE_ADMIN_API": "true"
       }
     }
   }
