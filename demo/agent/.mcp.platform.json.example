@@ -11,7 +11,8 @@
         "DBT_TOKEN": "${DBT_TOKEN}",
         "DBT_PROD_ENV_ID": "${DBT_PROD_ENV_ID}",
         "DISABLE_REMOTE": "true",
-        "DISABLE_ADMIN_API": "true"
+        "DISABLE_ADMIN_API": "true",
+        "DISABLE_SQL": "true"
       }
     }
   }
