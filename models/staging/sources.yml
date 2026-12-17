@@ -21,6 +21,12 @@ sources:
           - name: customer_id
             data_tests: [unique, not_null]
       - name: campaigns
+        # Campaigns rarely change, so it is allowed to go stale for 30 days before it errors.
+        # It still warns after 24 hours, which makes it the "stale source" example in the demo.
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
+            error_after: {count: 30, period: day}
         columns:
           - name: campaign_id
             data_tests: [unique, not_null]
