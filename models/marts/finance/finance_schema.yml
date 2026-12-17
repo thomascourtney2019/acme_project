@@ -103,3 +103,25 @@ models:
           meta:
             owner: finance
             certified: true
+
+# Guards Finance's sales rule. The sales metric adds up recognized_revenue, so if someone
+# changes this rule (for example to count void invoices), this test fails in CI.
+unit_tests:
+  - name: test_recognized_revenue_rule
+    description: Paid and open invoices count as revenue. Void invoices count as zero.
+    model: mart_finance_revenue
+    given:
+      - input: ref('fct_invoices')
+        rows:
+          - {invoice_id: 'inv_paid', customer_id: 'c1', invoice_date: '2026-01-15', invoice_status: 'paid', invoice_amount: 100, collected_amount: 100, refund_amount: 0}
+          - {invoice_id: 'inv_open', customer_id: 'c1', invoice_date: '2026-02-10', invoice_status: 'open', invoice_amount: 50, collected_amount: 0, refund_amount: 0}
+          - {invoice_id: 'inv_void', customer_id: 'c2', invoice_date: '2026-03-05', invoice_status: 'void', invoice_amount: 70, collected_amount: 0, refund_amount: 0}
+      - input: ref('dim_customers')
+        rows:
+          - {customer_id: 'c1', country_code: 'US', acquisition_channel: 'search'}
+          - {customer_id: 'c2', country_code: 'GB', acquisition_channel: 'email'}
+    expect:
+      rows:
+        - {invoice_id: 'inv_paid', recognized_revenue: 100}
+        - {invoice_id: 'inv_open', recognized_revenue: 50}
+        - {invoice_id: 'inv_void', recognized_revenue: 0}

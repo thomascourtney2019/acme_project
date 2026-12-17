@@ -72,6 +72,7 @@ Claude Code connects to the hosted dbt MCP server, which exposes only the Semant
 |---|---|
 | `docs/` | Likely objections and the schema-change playbook |
 | `DEMO_RUNBOOK.md` | Setup history and the live demo script |
+| `CONTRIBUTING.md`, `DEVELOPER_GUIDE.md`, `AGENTS.md` | How changes are reviewed, how the project is built, and the rules for AI agents |
 | `notebooks/dbt_demo_walkthrough.ipynb` | The dbt commands to run during the demo |
 | `.claude/skills/` | `legacy-sql-to-dbt`, `legacy-validation-notebook`, `dbt-demo-notebook` |
 | `notes/` | Earlier planning docs (40-minute plan, playbook, discovery recap, test reviews). Kept for reference; some describe earlier model names |

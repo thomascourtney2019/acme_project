@@ -1,0 +1,5 @@
+# Metric definitions and Finance's revenue rule need a review from the owner.
+# Replace @thomascourtney2019 with the Finance team handle (for example @acme/finance-analytics) when one exists.
+/models/marts/finance/ @thomascourtney2019
+/models/marts/semantic_layer/ @thomascourtney2019
+/models/groups.yml @thomascourtney2019
