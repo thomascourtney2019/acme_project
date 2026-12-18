@@ -71,7 +71,7 @@ if [ -f "$PROFILE" ]; then
   ok "$PROFILE exists"
   grep -q "starter_project" "$PROFILE" || warn "no 'starter_project' profile in $PROFILE (dbt_project.yml uses profile: starter_project)"
 else
-  warn "$PROFILE not found. See DEMO_RUNBOOK.md section 1.3 for the profile."
+  warn "$PROFILE not found. Create it with Snowflake key-pair auth (see README)."
 fi
 KEY="${SNOWFLAKE_PRIVATE_KEY_PATH:-$HOME/.snowflake/rsa_key.p8}"
 [ -f "$KEY" ] && ok "private key file found" || warn "private key not found at $KEY"
@@ -85,9 +85,4 @@ cat <<MSG
 
 Done with $WARNINGS warning(s). Warnings only matter for the parts of the notebook that use them.
 
-To run the notebook:
-  source $VENV_DIR/bin/activate
-  export SNOWFLAKE_ACCOUNT=benvzev-fg31696 SNOWFLAKE_USER=DBT_DEV SNOWFLAKE_ROLE=DBT_DEV_ROLE SNOWFLAKE_WAREHOUSE=COMPUTE_WH
-  export SNOWFLAKE_PRIVATE_KEY_PATH=\$HOME/.snowflake/rsa_key.p8
-  jupyter lab notebooks/dbt_demo_walkthrough.ipynb
 MSG

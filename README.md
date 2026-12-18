@@ -53,7 +53,7 @@ Status: the values above were checked on a DuckDB copy. Confirm the counts and t
 
 - **Platform:** push to `main`, then run "Acme platform build" in dbt (Orchestration, Run now).
 - **Local:** copy a profile with Snowflake key-pair auth (the `DBT_DEV` service user). `profiles.yml` is git-ignored. Dev schema is `DBT_TC_DEV`; the Fivetran job writes `ACME_PROJECT`; platform production writes `ACME_PLATFORM`. Then `dbt deps` and `dbt build`.
-- **Seeds:** `seed/neon_seed.sql` loads Neon. `neon_demo_day.sql`, `neon_incremental_batch.sql` and `neon_schema_change.sql` drive the live schema-change and incremental scenes. `snowflake_rehearsal_seed.sql` is a fallback for rehearsal.
+- **Seeds:** `seed/neon_seed.sql` loads Neon. `seed/neon_demo_day.sql` touches rows so the freshness checks have recent data.
 
 ## The Claude Code demo (`demo/agent/`)
 
@@ -70,12 +70,7 @@ Claude Code connects to the hosted dbt MCP server, which exposes only the Semant
 
 | Path | Purpose |
 |---|---|
-| `docs/` | Likely objections and the schema-change playbook |
-| `DEMO_RUNBOOK.md` | Setup history and the live demo script |
 | `CONTRIBUTING.md`, `DEVELOPER_GUIDE.md`, `AGENTS.md` | How changes are reviewed, how the project is built, and the rules for AI agents |
-| `notebooks/dbt_demo_walkthrough.ipynb` | The dbt commands to run during the demo |
-| `.claude/skills/` | `legacy-sql-to-dbt`, `legacy-validation-notebook`, `dbt-demo-notebook` |
-| `notes/` | Earlier planning docs (40-minute plan, playbook, discovery recap, test reviews). Kept for reference; some describe earlier model names |
 | `legacy/` | Reserved for legacy SQL used with the conversion skills |
 
 ## Governance in one project

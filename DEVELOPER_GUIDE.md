@@ -24,7 +24,6 @@ dbt never connects to Neon. It reads the Snowflake copy that Fivetran maintains.
 | `models/groups.yml` | Group owners. |
 | `tests/` | Singular tests that reconcile layers against each other. |
 | `analyses/` | Queries that show how definitions drift. They build nothing. |
-| `docs/` | Objection answers and the schema-change playbook. |
 | `demo/` | Demo agents with their own rules. Not part of the dbt build. |
 | `seed/` | SQL that loads and changes the synthetic Neon data. |
 
