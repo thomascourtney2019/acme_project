@@ -23,3 +23,12 @@ demo/agent/.mcp.json
 notes/REHEARSAL_PROMPT.md
 notes/METRICS_CHEATSHEET.md
 notes/
+
+# private prep material, not for the shared repo
+DEMO_RUNBOOK.md
+docs/
+notebooks/
+.claude/skills/dbt-demo-notebook/
+seed/snowflake_rehearsal_seed.sql
+seed/neon_incremental_batch.sql
+seed/neon_schema_change.sql
