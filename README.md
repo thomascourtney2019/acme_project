@@ -1,6 +1,6 @@
 # acme_project
 
-Demo for a dbt Labs + Fivetran solutions engineering panel. The story: employees at Acme Corp ask LLM agents "What were Q1 sales?" and different people get different numbers. This repo shows the fix: Fivetran lands the data, one governed dbt project turns it into shared models, and the dbt Semantic Layer gives every tool and agent the same answer (Q1 sales = 57,300).
+A demo project for a dbt Labs and Fivetran solutions engineering session. The problem: people at Acme Corp ask an AI agent "What were Q1 sales?" and different people get different numbers. The fix shown here: Fivetran lands the data, one governed dbt project turns it into shared models, and the dbt Semantic Layer gives every tool and agent the same answer (Q1 sales = 57,300).
 
 ## How the pieces fit
 
@@ -47,8 +47,6 @@ Tests (`tests/`): invoices reconcile to staging, payments reconcile to `fct_invo
 | Platform counts after a build | 9 models, 4 sources, 36 tests, 5 metrics, 1 semantic model, 1 saved query, 3 groups |
 | Focused lineage `+q1_sales` | 14 nodes |
 
-Status: the values above were checked on a DuckDB copy. Confirm the counts and the Snowflake numbers on the dbt platform after the latest push.
-
 ## Running it
 
 - **Platform:** push to `main`, then run "Acme platform build" in dbt (Orchestration, Run now).
@@ -60,7 +58,7 @@ Status: the values above were checked on a DuckDB copy. Confirm the counts and t
 Claude Code connects to the hosted dbt MCP server, which exposes only the Semantic Layer and metadata tools, so the agent cannot write its own SQL on raw tables.
 
 1. Copy `.mcp.platform.json.example` to `.mcp.json` (not committed).
-2. Set `DBT_HOST=us1.dbt.com`, `MULTICELL_ACCOUNT_PREFIX=ww947`, `DBT_PROD_ENV_ID` and `DBT_TOKEN` (a service token scoped to Semantic Layer Only plus Metadata Only). The account prefix goes in its own variable, not in the host.
+2. Set `DBT_HOST=us1.dbt.com`, `MULTICELL_ACCOUNT_PREFIX=<your account prefix>`, `DBT_PROD_ENV_ID` and `DBT_TOKEN` (a service token scoped to Semantic Layer Only plus Metadata Only). The account prefix goes in its own variable, not in the host.
 3. From `demo/agent`, run `MCP_TIMEOUT=120000 claude`, then check `/mcp` shows `dbt` connected.
 4. In two fresh sessions ask for Q1 sales in different words. Both should return 57,300.
 
@@ -70,8 +68,7 @@ Claude Code connects to the hosted dbt MCP server, which exposes only the Semant
 
 | Path | Purpose |
 |---|---|
-| `CONTRIBUTING.md`, `DEVELOPER_GUIDE.md`, `AGENTS.md` | How changes are reviewed, how the project is built, and the rules for AI agents |
-| `legacy/` | Reserved for legacy SQL used with the conversion skills |
+| `CONTRIBUTING.md`, `DEVELOPER_GUIDE.md`, `AGENTS.md` | How changes are reviewed, how the project is built, and the ground rules for AI coding agents |
 
 ## Governance in one project
 

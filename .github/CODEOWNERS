@@ -1,5 +1,30 @@
-# Metric definitions and Finance's revenue rule need a review from the owner.
-# Replace @thomascourtney2019 with the Finance team handle (for example @acme/finance-analytics) when one exists.
-/models/marts/finance/ @thomascourtney2019
-/models/marts/semantic_layer/ @thomascourtney2019
-/models/groups.yml @thomascourtney2019
+
+# Default: anything not listed below goes to the project owner.
+*                                   @thomascourtney2019
+
+# Project configuration and staging: Core Data owns how raw Fivetran data
+# is cleaned and loaded (live rows only, renamed columns).
+/dbt_project.yml                    @acme/core-data
+/packages.yml                       @acme/core-data
+/models/staging/                    @acme/core-data
+
+# Shared core models (dim_customers, fct_invoices): used by both Finance and
+# Marketing, so Marketing and Acme's engineers (Chris, Hayley) are requested.
+/models/shared/                     @acme-demo-chris @acme-demo-hayley @acme/marketing-analytics
+
+# Data tests, including the reconciliation checks: Marketing and Acme's
+# engineers are requested, so a test can't be weakened unnoticed.
+/tests/                             @acme-demo-chris @acme-demo-hayley @acme/marketing-analytics
+
+# Marts: Marketing owns its mart; Chris or Hayley review the Finance mart.
+/models/marts/finance/              @acme-demo-chris @acme-demo-hayley
+/models/marts/marketing/            @acme/marketing-analytics
+
+# Semantic Layer: metric definitions (sales, refunds, net revenue, active
+# customers). Changing what "sales" means needs Chris or Hayley.
+/models/marts/semantic_layer/       @acme-demo-chris @acme-demo-hayley
+
+# Group ownership and this file itself: changes to who owns what need
+# every team plus the project owner.
+/models/groups.yml                  @acme/core-data @acme-demo-chris @acme-demo-hayley @acme/marketing-analytics
+/.github/CODEOWNERS                 @thomascourtney2019
