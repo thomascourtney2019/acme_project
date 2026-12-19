@@ -5,7 +5,36 @@ version: 2
 
 models:
   - name: dim_customers
-    description: One row per customer, plus the campaign that brought them in. Used by Finance and Marketing.
+    description: |
+      One row per customer, plus the campaign that brought them in. Used by Finance and Marketing.
+
+      **Code** (`models/shared/dim_customers.sql`):
+
+      {% raw %}
+      ```sql
+      -- Core model: one row per customer, plus the campaign that brought them in.
+      -- Finance and Marketing both read from this, so the customer-to-campaign
+      -- logic only has to be written (and fixed) in one place.
+
+      select
+          customers.customer_id::varchar as customer_id,
+          customers.customer_name::varchar as customer_name,
+          customers.company_name::varchar as company_name,
+          customers.country_code::varchar as country_code,
+          customers.campaign_id::varchar as campaign_id,
+          campaigns.campaign_name::varchar as campaign_name,
+
+          -- customers with no campaign still need a channel, so call them organic
+          coalesce(campaigns.acquisition_channel, 'organic')::varchar as acquisition_channel,
+
+          customers.created_at::timestamp_ntz as created_at
+      from {{ ref('stg_neon__customers') }} as customers
+
+      -- left join keeps customers that have no campaign
+      left join {{ ref('stg_neon__campaigns') }} as campaigns
+          on customers.campaign_id = campaigns.campaign_id
+      ```
+      {% endraw %}
     config:
       group: core_data
       # public means other teams (and other dbt projects) are allowed to ref() it
@@ -35,7 +64,50 @@ models:
         data_tests: [not_null]
 
   - name: fct_invoices
-    description: One row per invoice, with the amounts collected and refunded against it. Used by Finance and Marketing.
+    description: |
+      One row per invoice, with the amounts collected and refunded against it. Used by Finance and Marketing.
+
+      **Code** (`models/shared/fct_invoices.sql`):
+
+      {% raw %}
+      ```sql
+      -- Core model: one row per invoice, with the money collected and refunded against it.
+      --
+      -- This model only holds the facts. It does not decide what counts as "sales".
+      -- That definition lives in the semantic layer (see shared_schema.yml) so it is
+      -- written once and reviewed once.
+
+      -- Step 1: add up payments per invoice.
+      -- An invoice can have several payments, so this has to be rolled up to one row
+      -- per invoice first. If we joined the raw payments straight to invoices we
+      -- would duplicate invoice rows and overstate sales.
+      with payments as (
+
+          select
+              invoice_id,
+              sum(case when payment_status = 'succeeded' then payment_amount else 0 end) as collected_amount,
+              sum(case when payment_status = 'refunded' then payment_amount else 0 end) as refund_amount
+          from {{ ref('stg_neon__payments') }}
+          group by invoice_id
+
+      )
+
+      -- Step 2: attach those totals to each invoice
+      select
+          invoices.invoice_id::varchar as invoice_id,
+          invoices.customer_id::varchar as customer_id,
+          invoices.invoice_date::date as invoice_date,
+          invoices.invoice_status::varchar as invoice_status,
+          invoices.invoice_amount::number(18,2) as invoice_amount,
+
+          -- invoices with no payments yet get zero instead of null
+          coalesce(payments.collected_amount, 0)::number(18,2) as collected_amount,
+          coalesce(payments.refund_amount, 0)::number(18,2) as refund_amount
+      from {{ ref('stg_neon__invoices') }} as invoices
+      left join payments
+          on invoices.invoice_id = payments.invoice_id
+      ```
+      {% endraw %}
     config:
       group: core_data
       access: public
