@@ -18,9 +18,9 @@ select
 
     invoices.invoice_amount::number(18,2) as invoice_amount,
 
-    -- the Finance rule: paid and open invoices count as revenue, void invoices count as zero
+    -- the Finance rule: paid, open and void invoices all count as revenue
     (case
-        when invoices.invoice_status in ('paid', 'open') then invoices.invoice_amount
+        when invoices.invoice_status in ('paid', 'open', 'void') then invoices.invoice_amount
         else 0
     end)::number(18,2) as recognized_revenue,
 
