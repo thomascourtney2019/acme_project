@@ -1,0 +1,111 @@
+version: 2
+
+# Staging models: one cleaned-up view per raw Fivetran table.
+# Each description shows the model's SQL so it can be read in Catalog's lineage view.
+
+models:
+  - name: stg_neon__customers
+    description: |
+      One row per customer from the raw Fivetran table: renamed, trimmed and cast. Deleted rows and email addresses are left out. No business rules live here.
+
+      **Code** (`models/staging/stg_neon__customers.sql`):
+
+      {% raw %}
+      ```sql
+      -- Staging model for customers: one row per customer.
+      -- Staging is just a cleanup of the raw Fivetran table (rename, trim, cast).
+      -- No business rules live here.
+
+      select
+          customer_id::varchar as customer_id,
+          trim(customer_name)::varchar as customer_name,
+          trim(company_name)::varchar as company_name,
+
+          -- upper-case so 'us' and 'US' group together later
+          upper(country_code)::varchar as country_code,
+
+          -- the campaign that brought this customer in (empty means they came in organically)
+          campaign_id::varchar as campaign_id,
+
+          signed_up_at::timestamp_ntz as created_at
+
+          -- email is left out on purpose, so personal data never reaches the models downstream
+      from {{ source('neon', 'customers') }}
+
+      -- Fivetran flags deleted rows instead of removing them, so filter those out here
+      where coalesce(_fivetran_deleted, false) = false
+      ```
+      {% endraw %}
+
+  - name: stg_neon__campaigns
+    description: |
+      One row per marketing campaign from the raw Fivetran table: channel names lower-cased and missing spend treated as zero. Deleted rows are left out.
+
+      **Code** (`models/staging/stg_neon__campaigns.sql`):
+
+      {% raw %}
+      ```sql
+      -- Staging model for marketing campaigns: one row per campaign.
+
+      select
+          campaign_id::varchar as campaign_id,
+          trim(campaign_name)::varchar as campaign_name,
+
+          -- lower-case so 'Paid_Search' and 'paid_search' are the same channel
+          lower(trim(acquisition_channel))::varchar as acquisition_channel,
+
+          -- treat missing spend as zero so the cost math later on never hits a null
+          coalesce(campaign_spend, 0)::number(18,2) as campaign_spend
+      from {{ source('neon', 'campaigns') }}
+
+      -- skip rows Fivetran has flagged as deleted
+      where coalesce(_fivetran_deleted, false) = false
+      ```
+      {% endraw %}
+
+  - name: stg_neon__invoices
+    description: |
+      One row per invoice from the raw Fivetran table. invoice_status is one of paid, open or void. Deleted rows are left out.
+
+      **Code** (`models/staging/stg_neon__invoices.sql`):
+
+      {% raw %}
+      ```sql
+      -- Staging model for invoices: one row per invoice.
+      -- invoice_status is one of: paid, open, void.
+
+      select
+          invoice_id::varchar as invoice_id,
+          customer_id::varchar as customer_id,
+          invoice_date::date as invoice_date,
+          coalesce(invoice_amount, 0)::number(18,2) as invoice_amount,
+          lower(invoice_status)::varchar as invoice_status
+      from {{ source('neon', 'invoices') }}
+
+      -- skip rows Fivetran has flagged as deleted
+      where coalesce(_fivetran_deleted, false) = false
+      ```
+      {% endraw %}
+
+  - name: stg_neon__payments
+    description: |
+      One row per payment from the raw Fivetran table. A refund is a payment with status refunded. Deleted rows are left out.
+
+      **Code** (`models/staging/stg_neon__payments.sql`):
+
+      {% raw %}
+      ```sql
+      -- Staging model for payments: one row per payment.
+      -- A refund is just a payment whose status is 'refunded'.
+
+      select
+          payment_id::varchar as payment_id,
+          invoice_id::varchar as invoice_id,
+          coalesce(payment_amount, 0)::number(18,2) as payment_amount,
+          lower(payment_status)::varchar as payment_status
+      from {{ source('neon', 'payments') }}
+
+      -- skip rows Fivetran has flagged as deleted
+      where coalesce(_fivetran_deleted, false) = false
+      ```
+      {% endraw %}
