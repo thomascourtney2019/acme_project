@@ -88,6 +88,24 @@ models:
           meta:
             owner: finance
             certified: true
+      # Treasury reports cash on paid invoices only. That is a different question from
+      # sales, so it is its own metric with its own owner rather than a change to sales.
+      - name: paid_sales
+        label: Paid sales (Treasury)
+        description: |
+          Recognized revenue from paid invoices only. Open and void invoices are left out.
+          Requested by Treasury for cash reporting. It does not replace sales, which
+          still counts paid and open invoices. Owner: Finance (Treasury).
+        type: simple
+        agg: sum
+        expr: recognized_revenue
+        filter: |
+          {{ Dimension('invoice__invoice_status') }} = 'paid'
+        config:
+          meta:
+            owner: finance
+            requested_by: treasury
+            certified: false
       - name: refunds
         label: Refunds
         description: |
