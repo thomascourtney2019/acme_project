@@ -10,19 +10,19 @@
 
 # Shared core models (dim_customers, fct_invoices): used by both Finance and
 # Marketing, so Marketing and Acme's engineers (Chris, Hayley) are requested.
-/models/shared/                     @acme-demo-chris @acme-demo-hayley @acme/marketing-analytics
+/models/shared/                     @acme-demo-chris @acme-demo-hayley @acme/marketing-analytics @controller@acme.example
 
 # Data tests, including the reconciliation checks: Marketing and Acme's
 # engineers are requested, so a test can't be weakened unnoticed.
 /tests/                             @acme-demo-chris @acme-demo-hayley @acme/marketing-analytics
 
 # Marts: Marketing owns its mart; Chris or Hayley review the Finance mart.
-/models/marts/finance/              @acme-demo-chris @acme-demo-hayley
+/models/marts/finance/              @acme-demo-chris @acme-demo-hayley @controller@acme.example
 /models/marts/marketing/            @acme/marketing-analytics
 
 # Semantic Layer: metric definitions (sales, refunds, net revenue, active
 # customers). Changing what "sales" means needs Chris or Hayley.
-/models/marts/semantic_layer/       @acme-demo-chris @acme-demo-hayley
+/models/marts/semantic_layer/       @acme-demo-chris @acme-demo-hayley @controller@acme.example
 
 # Group ownership and this file itself: changes to who owns what need
 # every team plus the project owner.
